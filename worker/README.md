@@ -26,6 +26,6 @@ Do not commit real secrets or production database identifiers.
 - Session tokens are random, stored only as SHA-256 hashes, and sent in Secure, HttpOnly, SameSite=Lax cookies.
 - Authentication attempts are rate-limited by a keyed pseudonymous IP-and-email bucket.
 - Mutating browser requests with an Origin header must match the API origin.
-- Accounts start as `pending_verification`. Email delivery and verification-token flow are not implemented yet. Do not enable bidding, seller payouts, or other sensitive actions until email and any required identity verification are complete.
+- New accounts start as `pending` in the existing marketplace user schema. Email delivery and verification-token flow are not implemented yet. Do not enable bidding, seller payouts, or other sensitive actions until email and any required identity verification are complete.
 - This is an initial implementation foundation, not a security-audited production authentication service. Add automated tests, account recovery, email verification, MFA for privileged accounts, session cleanup, and production monitoring before public launch.
 - Configure a restrictive Content Security Policy and HTTPS-only deployment at the hosting layer.
