@@ -35,7 +35,11 @@ Status date: 2026-12-14
 19. Complete security, privacy, consumer-law, tax and regulated-finance reviews for the relevant markets.
 20. Run end-to-end tests, stage deployment, production rollout, monitoring and rollback rehearsal.
 
-## Release gates
+## Execution log addendum — 2026-12-14\n
+- Existing auction data model was inspected: listings, bids, orders and audit tables already exist. Migration `0003_auction_safety.sql` is committed and applied with WOE-vs-external listing separation, reserve/buy-now fields, bid-extension setting, winner/close metadata, bid idempotency and query indexes.
+- Migration `0004_partner_commissions.sql` is committed and applied with partner agreement, contract-gated commission ledger and source verification history tables. No agreement or commission has been fabricated or activated.
+- `workers/auction-core.js` is committed as an isolated atomic bid handler for WOE-owned auctions. It rejects external imported lots, inactive accounts, seller self-bids, closed/out-of-window auctions, currency mismatch and bids below the minimum; idempotency prevents duplicate requests. It is not yet wired into the deployed Worker or payment/escrow flow.
+\n## Release gates
 - A source is not marked connected until a real authorized feed/API has passed a successful sync test.
 - Direct bidding is disabled unless the partner explicitly authorizes it and the integration is tested.
 - Commission is recorded only where a signed partner agreement defines attribution and payment terms.
