@@ -75,6 +75,7 @@
       "Vozidlo":"Fahrzeug","Průmysl":"Industrie","Zdroj partnera":"Partnerquelle","Interní ukázka":"Interne Demo"
     }
   };
+  const originalText = new WeakMap();
   const apply = (locale) => {
     const lang = dictionaries[locale] ? locale : "cs";
     const dict = dictionaries[lang] || {};
@@ -82,14 +83,19 @@
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      const original = node.nodeValue;
+      if (!originalText.has(node)) originalText.set(node, node.nodeValue);
+      const original = originalText.get(node);
       const trimmed = original.trim();
-      if (dict[trimmed]) node.nodeValue = original.replace(trimmed, dict[trimmed]);
+      node.nodeValue = dict[trimmed] ? original.replace(trimmed, dict[trimmed]) : original;
     }
     const search = document.querySelector("#search-input");
     if (search) search.placeholder = lang === "en" ? "What are you looking for? E.g. classic car, villa, diamond…" : lang === "de" ? "Wonach suchen Sie? Z. B. Oldtimer, Villa, Diamant…" : "Co právě hledáte? Např. veterán, vila, diamant…";
     const select = document.querySelector("#language-select");
     if (select) select.value = lang;
+    const category = document.querySelector("#category-filter");
+    if (category) { const labels = lang === "en" ? ["All categories","Real estate","Vehicles","Art & antiques","Luxury & jewellery","Collectibles","Machinery & industry","Technology"] : lang === "de" ? ["Alle Kategorien","Immobilien","Fahrzeuge","Kunst & Antiquitäten","Luxus & Schmuck","Sammlerstücke","Maschinen & Industrie","Technologie"] : ["Všechny kategorie","Nemovitosti","Vozidla","Umění a starožitnosti","Luxus a šperky","Sběratelství","Stroje a průmysl","Technologie"]; [...category.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];}); }
+    const mode = document.querySelector("#mode-filter");
+    if (mode) { const labels = lang === "en" ? ["All sources","External auctions","WOE auctions"] : lang === "de" ? ["Alle Quellen","Externe Auktionen","WOE-Auktionen"] : ["Všechny zdroje","Externí aukce","WOE aukce"]; [...mode.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];}); }
     document.documentElement.dataset.locale = lang;
     try { localStorage.setItem("woe-locale", lang); } catch {}
   };
