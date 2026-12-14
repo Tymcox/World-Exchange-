@@ -154,3 +154,112 @@ sourceType.addEventListener("change", () => { sourcePage = 1; loadSourceDirector
 sourcePrev.addEventListener("click", () => { if (sourcePage > 1) { sourcePage--; loadSourceDirectory(); } });
 sourceNext.addEventListener("click", () => { if (sourcePage < sourcePages) { sourcePage++; loadSourceDirectory(); } });
 loadSourceDirectory();
+
+
+/* Account UI: same-origin Pages gateway keeps the session cookie on the site origin. */
+const authDialog = document.querySelector("#auth-dialog");
+const authForm = document.querySelector("#auth-form");
+const authTitle = document.querySelector("#auth-title");
+const authIntro = document.querySelector("#auth-intro");
+const authNameWrap = document.querySelector("#auth-name-wrap");
+const authEmail = document.querySelector("#auth-email");
+const authName = document.querySelector("#auth-name");
+const authPassword = document.querySelector("#auth-password");
+const authMessage = document.querySelector("#auth-message");
+const authSubmit = document.querySelector("#auth-submit");
+const authSwitch = document.querySelector("#auth-switch");
+let authMode = "login";
+let signedInUser = null;
+
+function setAuthMessage(message, isError = false) {
+  authMessage.textContent = message;
+  authMessage.hidden = !message;
+  authMessage.classList.toggle("is-error", isError);
+}
+function renderAccountState() {
+  const actions = document.querySelector(".header-actions");
+  if (!actions) return;
+  const existing = actions.querySelector("[data-auth-logout]");
+  if (existing) existing.remove();
+  if (!signedInUser) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "button button-quiet";
+  button.dataset.authLogout = "true";
+  button.textContent = "Odhlásit se";
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+      if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
+      signedInUser = null;
+      renderAccountState();
+      showToast("Byli jste odhlášeni.");
+    } catch (error) {
+      showToast(error.message || "Odhlášení se nepodařilo.");
+      button.disabled = false;
+    }
+  });
+  actions.append(button);
+}
+function openAuth(mode) {
+  authMode = mode;
+  const registering = mode === "register";
+  authTitle.textContent = registering ? "Vytvořit účet" : "Přihlášení";
+  authIntro.textContent = registering ? "Vytvořte si účet WORLD OF EXCHANGE." : "Vstupte do svého účtu WORLD OF EXCHANGE.";
+  authNameWrap.hidden = !registering;
+  authName.required = registering;
+  authPassword.autocomplete = registering ? "new-password" : "current-password";
+  authSubmit.textContent = registering ? "Vytvořit účet" : "Přihlásit se";
+  authSwitch.textContent = registering ? "Už máte účet? Přihlásit se" : "Ještě nemáte účet? Vytvořit účet";
+  authPassword.value = "";
+  setAuthMessage("");
+  if (!authDialog.open) authDialog.showModal();
+  authEmail.focus();
+}
+document.querySelectorAll("[data-auth-open]").forEach(button => {
+  button.addEventListener("click", () => openAuth(button.dataset.authOpen));
+});
+document.querySelector("#auth-close").addEventListener("click", () => authDialog.close());
+authDialog.addEventListener("click", event => {
+  if (event.target === authDialog) authDialog.close();
+});
+authSwitch.addEventListener("click", () => openAuth(authMode === "login" ? "register" : "login"));
+authForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!authForm.reportValidity()) return;
+  authSubmit.disabled = true;
+  setAuthMessage("Zpracovávám požadavek…");
+  const registering = authMode === "register";
+  const payload = { email: authEmail.value.trim(), password: authPassword.value };
+  if (registering) payload.displayName = authName.value.trim();
+  try {
+    const response = await fetch(registering ? "/api/auth/register" : "/api/auth/login", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
+    signedInUser = result.user || null;
+    renderAccountState();
+    authDialog.close();
+    showToast(registering ? (result.notice || "Účet byl vytvořen.") : "Přihlášení proběhlo úspěšně.");
+  } catch (error) {
+    setAuthMessage(error.message || "Server není dostupný.", true);
+  } finally {
+    authSubmit.disabled = false;
+  }
+});
+(async function restoreAccountSession() {
+  try {
+    const response = await fetch("/api/auth/me", { credentials: "same-origin", headers: { Accept: "application/json" } });
+    if (!response.ok) return;
+    const result = await response.json();
+    signedInUser = result.user || null;
+    renderAccountState();
+  } catch (error) {
+    console.warn("WOE account session could not be restored", error);
+  }
+})();
