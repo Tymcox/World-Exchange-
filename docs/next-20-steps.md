@@ -3,8 +3,8 @@
 Status date: 2026-12-14
 
 ## Verified foundation
-- Unified source registry committed at `data/sources.json`: 285 candidate sources from the original 200 plus 85 Asia-Pacific candidates.
-- Cloudflare D1 test database seeded and verified: 285 rows across 8 regions.
+- Unified source registry committed at `data/sources.json`: 335 candidate sources, including 50 additional Asia-Pacific candidates added on 2026-12-14.
+- Cloudflare D1 test database seeded and verified: 335 rows after the 50-record expansion.
 - Website language selector added for Czech, English and German.
 - First interface translation layer added. This is not yet a complete translation of every dynamic label, legal text or future listing.
 - Existing Worker currently contains health and authentication routes only. A reusable read-only source API route is now committed in `workers/sources-api.js`, with its contract in `docs/sources-api.md`; it is not yet integrated into or deployed on the Worker.
@@ -15,7 +15,7 @@ Status date: 2026-12-14
 ## Next 20 steps, in execution order
 
 1. [DONE] Read-only `GET /api/sources` deployed on the test Worker with pagination, search, region and source-type filters.
-2. [SMOKE TESTED] API health, first page (5 of 285), regional pagination, text/type filters, invalid limit (HTTP 400) and unauthenticated `/api/auth/me` were checked against the live test Worker. Full automated browser/UI tests remain pending.
+2. [SMOKE TESTED] API health, first page (5 of 335), regional pagination, text/type filters, invalid limit (HTTP 400) and unauthenticated `/api/auth/me` were checked against the live test Worker. Full automated browser/UI tests remain pending.
 3. Complete source metadata: official website, country, locale, currency, categories and verification timestamp.
 4. Normalize country and region identifiers using stable codes.
 5. Add localized source names and descriptions, keeping canonical names unchanged.
@@ -62,3 +62,10 @@ Status date: 2026-12-14
 - A visual browser interaction test was blocked because the connected browser automation wallet is below its required balance. Static preview fetch and live API requests succeeded.
 - Auction schema and isolated bid-handler code are committed; there are currently 0 listings and 0 bids in the test database. No real bidding or payment processing is active.
 - Partner and commission schema is present; there are 0 partner agreements and 0 commission ledger rows. This is intentional until signed terms exist.
+
+
+## Latest verified expansion — 2026-12-14
+- `data/sources.json` contains 50 records with IDs `asia_expansion_2026_001` through `asia_expansion_2026_050`.
+- Cloudflare D1 test database count was verified at **335** rows. All 50 expansion rows have a public URL and country code.
+- The 50 additions remain research candidates: `access_status=research`, `listing_import=not_authorized`, `direct_bidding=not_authorized`, `commission_status=not_agreed`.
+- This confirms registry coverage only. It does not confirm that the 50 websites, terms, APIs or partner permissions have been individually reviewed.
