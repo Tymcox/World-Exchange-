@@ -17,10 +17,10 @@ This roadmap is a staged plan, not a claim that the listed features already exis
 
 ## Stage 2: secure MVP foundation
 - [x] Implement initial application shell and responsive navigation (frontend prototype).
-- Implement registration, login, account recovery, and role checks.
+- [x] Implement initial registration, login, logout, and session endpoints (test Worker; email verification and recovery pending).
 - Add category and location taxonomy.
 - Add listing creation, editing, media upload, moderation, and search.
-- Add admin tools, audit logs, rate limits, and automated tests.
+- [x] Add initial audit logs and authentication rate limits.\n- Add admin tools and automated tests.
 
 ## Stage 3: external auction discovery
 - Select partners with documented permission and supported feeds/APIs.
