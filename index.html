@@ -20,7 +20,7 @@
     <nav class="main-nav" aria-label="Hlavní navigace">
       <a href="#explore">Prozkoumat</a><a href="#how">Jak to funguje</a><a href="#sell">Pro prodejce</a>
     </nav>
-    <div class="header-actions"><label class="language-picker"><span class="sr-only">Language</span><select id="language-select" class="language" aria-label="Language"><option value="cs">CS</option><option value="en">EN</option><option value="de">DE</option></select></label><button class="button button-quiet" type="button" data-toast="Registrace bude dostupná v další etapě.">Přihlásit se</button><button class="button button-gold" type="button" data-toast="Registrace bude dostupná v další etapě.">Vytvořit účet</button></div>
+    <div class="header-actions"><label class="language-picker"><span class="sr-only">Language</span><select id="language-select" class="language" aria-label="Language"><option value="cs">CS</option><option value="en">EN</option><option value="de">DE</option></select></label><button class="button button-quiet" type="button" data-auth-open="login">Přihlásit se</button><button class="button button-gold" type="button" data-auth-open="register">Vytvořit účet</button></div>
     <button class="menu-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
   </header>
 
@@ -95,6 +95,21 @@
     <section class="seller-section section-wrap" id="sell"><div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.</p><button class="button button-gold" data-toast="Partnerský program připravujeme pro další etapu.">Chci se stát partnerem <span>→</span></button></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div></section>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a><span>© 2026 WORLD OF EXCHANGE</span><span>Globální tržiště. Lokální pravidla. Férový obchod.</span></footer>
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <form class="auth-panel" id="auth-form" method="dialog">
+      <button class="auth-close" type="button" id="auth-close" aria-label="Zavřít">×</button>
+      <div class="eyebrow dark-eyebrow">WORLD OF EXCHANGE ACCOUNT</div>
+      <h2 id="auth-title">Přihlášení</h2>
+      <p class="auth-intro" id="auth-intro">Vstupte do svého účtu WORLD OF EXCHANGE.</p>
+      <label class="auth-field">E-mail<input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label class="auth-field" id="auth-name-wrap" hidden>Jméno<input id="auth-name" name="displayName" type="text" autocomplete="name" maxlength="80"></label>
+      <label class="auth-field">Heslo<input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required></label>
+      <p class="auth-help" id="auth-help">Heslo musí mít alespoň 12 znaků.</p>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite" hidden></p>
+      <button class="button button-gold auth-submit" id="auth-submit" type="submit">Přihlásit se</button>
+      <button class="auth-switch" id="auth-switch" type="button">Ještě nemáte účet? Vytvořit účet</button>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
