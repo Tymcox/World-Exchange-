@@ -1,0 +1,67 @@
+const AUTH_UPSTREAM = "https://world-exchange-api-test.safry-jan1986.workers.dev";
+
+const ALLOWED_AUTH_PATHS = new Set([
+  "/api/auth/register",
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/me"
+]);
+
+export async function onRequest({ request }) {
+  const incomingUrl = new URL(request.url);
+  const targetPath = incomingUrl.pathname;
+
+  if (!ALLOWED_AUTH_PATHS.has(targetPath)) {
+    return new Response(JSON.stringify({ error: "Endpoint nebyl nalezen." }), {
+      status: 404,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  if (!["GET", "POST"].includes(request.method)) {
+    return new Response(JSON.stringify({ error: "Method not allowed" }), {
+      status: 405,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Allow": "GET, POST", "Cache-Control": "no-store" }
+    });
+  }
+
+  // Reject cross-site state-changing requests before forwarding them.
+  const incomingOrigin = request.headers.get("Origin");
+  if (request.method === "POST" && incomingOrigin && incomingOrigin !== incomingUrl.origin) {
+    return new Response(JSON.stringify({ error: "Požadavek z nedůvěryhodného původu byl odmítnut." }), {
+      status: 403,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  const upstreamUrl = new URL(targetPath + incomingUrl.search, AUTH_UPSTREAM);
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  // The Worker validates Origin against its own origin. This function has
+  // already validated the browser Origin against the Pages site's origin.
+  headers.set("Origin", new URL(AUTH_UPSTREAM).origin);
+
+  const init = {
+    method: request.method,
+    headers,
+    redirect: "manual"
+  };
+  if (request.method !== "GET") init.body = request.body;
+
+  try {
+    const upstreamResponse = await fetch(new Request(upstreamUrl, init));
+    const responseHeaders = new Headers(upstreamResponse.headers);
+    responseHeaders.set("Cache-Control", "no-store");
+    responseHeaders.set("X-Content-Type-Options", "nosniff");
+    return new Response(upstreamResponse.body, {
+      status: upstreamResponse.status,
+      statusText: upstreamResponse.statusText,
+      headers: responseHeaders
+    });
+  } catch {
+    return new Response(JSON.stringify({ error: "Přihlašovací služba je dočasně nedostupná." }), {
+      status: 502,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+}
