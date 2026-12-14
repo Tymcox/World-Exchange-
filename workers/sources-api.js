@@ -98,7 +98,7 @@ export async function handleSourcesRequest(request, env) {
   }
   const where = conditions.length ? ` WHERE ${conditions.join(" AND ")}` : "";
   const countSql = `SELECT COUNT(*) AS total FROM sources${where}`;
-  const listSql = `SELECT id, name, region, source_type, access_method, access_status, listing_import, direct_bidding, commission_status, public_url, updated_at FROM sources${where} ORDER BY region ASC, name COLLATE NOCASE ASC LIMIT ? OFFSET ?`;
+  const listSql = `SELECT id, name, region, source_type, access_method, access_status, listing_import, direct_bidding, commission_status, public_url, country_code, locale, currency_code, categories_json, verified_at, updated_at FROM sources${where} ORDER BY region ASC, name COLLATE NOCASE ASC LIMIT ? OFFSET ?`;
 
   try {
     const [countResult, listResult] = await Promise.all([
