@@ -93,9 +93,8 @@ export async function handleSourcesRequest(request, env) {
     values.push(type);
   }
   if (q) {
-    conditions.push("(name LIKE ? ESCAPE '\\' OR region LIKE ? ESCAPE '\\' OR source_type LIKE ? ESCAPE '\\')");
-    const escaped = q.replace(/[\\%_]/g, "\\$&");
-    values.push(`%${escaped}%`, `%${escaped}%`, `%${escaped}%`);
+    conditions.push("(name LIKE ? OR region LIKE ? OR source_type LIKE ?)");
+    values.push(`%${q}%`, `%${q}%`, `%${q}%`);
   }
   const where = conditions.length ? ` WHERE ${conditions.join(" AND ")}` : "";
   const countSql = `SELECT COUNT(*) AS total FROM sources${where}`;
