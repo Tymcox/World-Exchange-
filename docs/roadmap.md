@@ -5,7 +5,7 @@ This roadmap is a staged plan, not a claim that the listed features already exis
 ## Stage 0: repository foundation
 - [x] Confirm the independent WORLD OF EXCHANGE repository.
 - [x] Add the initial project README.
-- [ ] Add architecture and delivery documentation.
+- [x] Add architecture and delivery documentation.
 - [ ] Establish code style, contribution rules, and CI checks.
 
 ## Stage 1: product definition
@@ -16,7 +16,7 @@ This roadmap is a staged plan, not a claim that the listed features already exis
 - Define moderation, seller verification, disputes, and support workflows.
 
 ## Stage 2: secure MVP foundation
-- Implement application shell and responsive navigation.
+- [x] Implement initial application shell and responsive navigation (frontend prototype).
 - Implement registration, login, account recovery, and role checks.
 - Add category and location taxonomy.
 - Add listing creation, editing, media upload, moderation, and search.
