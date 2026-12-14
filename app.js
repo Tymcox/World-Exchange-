@@ -33,3 +33,122 @@ const menuButton=document.querySelector(".menu-toggle");
 menuButton.addEventListener("click",()=>{const header=document.querySelector(".site-header");const open=header.classList.toggle("menu-open");menuButton.setAttribute("aria-expanded",String(open));menuButton.textContent=open?"×":"☰";});
 renderListings();
 window.addEventListener("woe:language-change", renderListings);
+
+// Live source directory: public, read-only API. No partner trading is initiated here.
+const WOE_SOURCES_API = "https://world-exchange-api-test.safry-jan1986.workers.dev/api/sources";
+const sourceGrid = document.querySelector("#source-grid");
+const sourceSearch = document.querySelector("#source-search");
+const sourceRegion = document.querySelector("#source-region");
+const sourceType = document.querySelector("#source-type");
+const sourceTotal = document.querySelector("#source-total");
+const sourcePageLabel = document.querySelector("#source-page");
+const sourcePrev = document.querySelector("#source-prev");
+const sourceNext = document.querySelector("#source-next");
+const sourceEmpty = document.querySelector("#source-empty");
+const sourceError = document.querySelector("#source-error");
+let sourcePage = 1;
+let sourcePages = 1;
+let sourceRequest = 0;
+
+function sourceLabel(value) {
+  const labels = {
+    auction_house: "Aukční dům",
+    marketplace: "Tržiště",
+    marketplace_auction: "Aukční tržiště",
+    vehicle_auction: "Aukce vozidel",
+    stock_exchange: "Akciová burza",
+    derivatives_exchange: "Derivátová burza",
+    crypto_exchange: "Krypto burza"
+  };
+  return labels[value] || value.replaceAll("_", " ");
+}
+
+function sourceCard(source) {
+  const card = document.createElement("article");
+  card.className = "source-card";
+  const top = document.createElement("div");
+  top.className = "source-card-top";
+  const kind = document.createElement("span");
+  kind.className = "source-kind";
+  kind.textContent = sourceLabel(source.source_type);
+  const status = document.createElement("span");
+  status.className = "source-status";
+  status.textContent = source.access_status === "active" ? "Připojeno" : "Prověřuje se";
+  top.append(kind, status);
+  const title = document.createElement("h3");
+  title.textContent = source.name;
+  const region = document.createElement("p");
+  region.className = "source-region";
+  region.textContent = source.region + (source.country_code ? " · " + source.country_code : "");
+  const details = document.createElement("dl");
+  [["Import nabídek", source.listing_import], ["Přímé přihazování", source.direct_bidding], ["Provize", source.commission_status]].forEach(([label, value]) => {
+    const wrap = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value || "neověřeno";
+    wrap.append(dt, dd);
+    details.append(wrap);
+  });
+  const footer = document.createElement("div");
+  footer.className = "source-card-footer";
+  if (source.public_url && /^https:\/\//i.test(source.public_url)) {
+    const link = document.createElement("a");
+    link.href = source.public_url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "Původní web ↗";
+    footer.append(link);
+  } else {
+    const missing = document.createElement("span");
+    missing.textContent = "Oficiální URL čeká na ověření";
+    footer.append(missing);
+  }
+  card.append(top, title, region, details, footer);
+  return card;
+}
+
+async function loadSourceDirectory() {
+  const requestId = ++sourceRequest;
+  sourceError.hidden = true;
+  sourceEmpty.hidden = true;
+  sourceGrid.replaceChildren();
+  sourceTotal.textContent = "Načítám…";
+  const params = new URLSearchParams({limit:"12", page:String(sourcePage)});
+  if (sourceSearch.value.trim()) params.set("q", sourceSearch.value.trim());
+  if (sourceRegion.value) params.set("region", sourceRegion.value);
+  if (sourceType.value) params.set("type", sourceType.value);
+  try {
+    const response = await fetch(WOE_SOURCES_API + "?" + params.toString(), {
+      headers: {Accept:"application/json"}
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const result = await response.json();
+    if (requestId !== sourceRequest) return;
+    const items = Array.isArray(result.data) ? result.data : [];
+    items.forEach(item => sourceGrid.append(sourceCard(item)));
+    const page = result.pagination || {};
+    sourcePages = page.totalPages || 1;
+    sourcePage = page.page || sourcePage;
+    sourceTotal.textContent = (page.total ?? items.length) + " zdrojů v katalogu";
+    sourcePageLabel.textContent = "Strana " + sourcePage + " / " + sourcePages;
+    sourcePrev.disabled = !page.hasPreviousPage;
+    sourceNext.disabled = !page.hasNextPage;
+    sourceEmpty.hidden = items.length > 0;
+    if (window.applyWoeLanguage) window.applyWoeLanguage(document.documentElement.dataset.locale || "cs");
+  } catch (error) {
+    if (requestId !== sourceRequest) return;
+    sourceTotal.textContent = "Katalog není dostupný";
+    sourceError.hidden = false;
+    sourcePrev.disabled = true;
+    sourceNext.disabled = true;
+    console.error("WOE source directory error", error);
+  }
+}
+document.querySelector("#source-search-button").addEventListener("click", () => { sourcePage = 1; loadSourceDirectory(); });
+sourceSearch.addEventListener("keydown", event => { if (event.key === "Enter") { sourcePage = 1; loadSourceDirectory(); } });
+sourceRegion.addEventListener("change", () => { sourcePage = 1; loadSourceDirectory(); });
+sourceType.addEventListener("change", () => { sourcePage = 1; loadSourceDirectory(); });
+sourcePrev.addEventListener("click", () => { if (sourcePage > 1) { sourcePage--; loadSourceDirectory(); } });
+sourceNext.addEventListener("click", () => { if (sourcePage < sourcePages) { sourcePage++; loadSourceDirectory(); } });
+loadSourceDirectory();
