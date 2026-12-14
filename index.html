@@ -65,6 +65,27 @@
       </div>
     </section>
 
+    <section class="source-directory-section" id="sources">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><div class="eyebrow dark-eyebrow">GLOBAL SOURCE DIRECTORY</div><h2>Katalog zdrojů <em>z celého světa.</em></h2>
+          <p class="section-subtitle">Prohlížejte ověřitelný seznam aukčních domů, tržišť a burz. Záznam v katalogu neznamená aktivní propojení ani oprávnění obchodovat.</p></div>
+          <div class="source-total" id="source-total" aria-live="polite">Načítám katalog…</div>
+        </div>
+        <div class="source-toolbar">
+          <label><span class="sr-only">Hledat zdroj</span><input id="source-search" type="search" placeholder="Hledat aukční dům, tržiště nebo burzu…"></label>
+          <label><span class="sr-only">Oblast</span><select id="source-region"><option value="">Všechny oblasti</option><option>Australia/New Zealand</option><option>China</option><option>East Asia</option><option>India</option><option>Japan</option><option>Southeast Asia</option><option>Thailand</option><option>global</option></select></label>
+          <label><span class="sr-only">Typ zdroje</span><select id="source-type"><option value="">Všechny typy</option><option value="auction_house">Aukční domy</option><option value="marketplace">Tržiště</option><option value="marketplace_auction">Aukční tržiště</option><option value="vehicle_auction">Aukce vozidel</option><option value="stock_exchange">Akciové burzy</option><option value="derivatives_exchange">Derivátové burzy</option><option value="crypto_exchange">Krypto burzy</option></select></label>
+          <button class="button button-gold" id="source-search-button" type="button">Hledat zdroje</button>
+        </div>
+        <div class="source-grid" id="source-grid" aria-live="polite"></div>
+        <div class="source-pagination"><button class="button button-quiet" id="source-prev" type="button" disabled>Předchozí</button><span id="source-page">Strana 1</span><button class="button button-quiet" id="source-next" type="button" disabled>Další</button></div>
+        <p class="source-disclaimer">Katalog je zdarma. Import nabídek, přímé přihazování a provize se aktivují pouze na základě příslušných oprávnění a smluv. Burzovní záznamy jsou pouze informační, nejde o obchodní příkaz.</p>
+        <div class="empty-state" id="source-empty" hidden>Žádné zdroje neodpovídají zadaným filtrům.</div>
+        <div class="source-error" id="source-error" hidden>Katalog se nepodařilo načíst. Zkuste to prosím znovu.</div>
+      </div>
+    </section>
+
     <section class="modes-section" id="how"><div class="section-wrap"><div class="eyebrow">THREE WAYS TO TRADE</div><h2>Jasný původ. <em>Férový obchod.</em></h2><div class="mode-grid">
       <article class="mode-card"><div class="mode-number">01</div><div class="mode-symbol">↗</div><h3>WORLD AUCTIONS</h3><p>Objevujte nabídky z partnerských aukčních domů a tržišť. Vždy s uvedením původního zdroje a odkazem na něj.</p><span class="mode-status">AGREGACE PARTNERSKÝCH NABÍDEK</span></article>
       <article class="mode-card mode-featured"><div class="mode-number">02</div><div class="mode-symbol">⌁</div><h3>LIVE BIDDING</h3><p>Přihazujte přímo z platformy tam, kde partner povolí a technicky zpřístupní propojení.</p><span class="mode-status">POUZE S AUTORIZOVANOU INTEGRACÍ</span></article>
