@@ -1,0 +1,104 @@
+(() => {
+  const dictionaries = {
+    en: {
+      "JEDNO MÍSTO. CELÝ SVĚT OBCHODU.":"ONE PLACE. THE WHOLE WORLD OF COMMERCE.",
+      "Prozkoumat":"Explore","Jak to funguje":"How it works","Pro prodejce":"For sellers",
+      "Přihlásit se":"Log in","Vytvořit účet":"Create account",
+      "THE WORLD IS YOUR MARKET":"THE WORLD IS YOUR MARKET",
+      "Objevte hodnotu.":"Discover value.","Otevřete celý svět.":"Open up the world.",
+      "Jedna platforma pro výjimečné nabídky, světové aukce a obchodní příležitosti. Od nemovitostí po vzácné sběratelské kousky.":"One platform for exceptional listings, global auctions and business opportunities. From real estate to rare collectibles.",
+      "Co právě hledáte? Např. veterán, vila, diamant…":"What are you looking for? E.g. classic car, villa, diamond…",
+      "Všechny kategorie":"All categories","Nemovitosti":"Real estate","Vozidla":"Vehicles",
+      "Umění a starožitnosti":"Art & antiques","Luxus a šperky":"Luxury & jewellery",
+      "Sběratelství":"Collectibles","Stroje a průmysl":"Machinery & industry","Technologie":"Technology",
+      "Hledat nabídky":"Search listings","Populární:":"Popular:","Veterány":"Classic cars","Umění":"Art","Luxusní hodinky":"Luxury watches",
+      "A WORLD OF POSSIBILITIES":"A WORLD OF POSSIBILITIES","Jeden svět.":"One world.",
+      "Nespočet příležitostí.":"Countless opportunities.","Všechny kategorie ":"All categories ",
+      "Domy, byty, pozemky":"Houses, apartments, land","Auta, lodě, veteráni":"Cars, boats, classics",
+      "Umění, historie, design":"Art, history, design","Hodinky, drahokamy, zlato":"Watches, gems, gold",
+      "Mince, rarity, memorabilia":"Coins, rarities, memorabilia","Technika, výroba, vybavení":"Equipment, manufacturing, machinery",
+      "Elektronika a inovace":"Electronics and innovation","Objevte další možnosti":"Discover more",
+      "CURATED DISCOVERY":"CURATED DISCOVERY","Svět nabídek ":"Listings from around the world ",
+      "na jednom místě.":"in one place.","Ukázkový obsah rozhraní. Živé nabídky se zobrazí po napojení ověřených aukčních partnerů.":"Interface preview. Live listings will appear once verified auction partners are connected.",
+      "Všechny zdroje":"All sources","Externí aukce":"External auctions","WOE aukce":"WOE auctions",
+      "Nic jsme nenašli. Zkuste změnit hledaný výraz nebo kategorii.":"No results found. Try changing your search or category.",
+      "ⓘ":"ⓘ","Zobrazené položky jsou demonstrační ukázky, nikoli skutečné aktivní aukce ani cenové nabídky.":"Displayed items are demonstrations, not real active auctions or price offers.",
+      "THREE WAYS TO TRADE":"THREE WAYS TO TRADE","Jasný původ.":"Clear origins.",
+      "Férový obchod.":"Fair trade.","WORLD AUCTIONS":"WORLD AUCTIONS",
+      "Objevujte nabídky z partnerských aukčních domů a tržišť. Vždy s uvedením původního zdroje a odkazem na něj.":"Discover listings from partner auction houses and marketplaces, always showing and linking to the original source.",
+      "AGREGACE PARTNERSKÝCH NABÍDEK":"PARTNER LISTING AGGREGATION","Přihazujte přímo z platformy tam, kde partner povolí a technicky zpřístupní propojení.":"Bid directly on the platform where the partner authorizes and technically enables the connection.",
+      "POUZE S AUTORIZOVANOU INTEGRACÍ":"AUTHORIZED INTEGRATION ONLY",
+      "Vlastní aukce pořádané přímo na WORLD OF EXCHANGE. Vlastní pravidla, ověřené nabídky a auditovatelná historie.":"Auctions hosted directly by WORLD OF EXCHANGE, with our own rules, verified listings and an auditable history.",
+      "VLASTNÍ AUKČNÍ SYSTÉM":"IN-HOUSE AUCTION SYSTEM","Máte co nabídnout?":"Have something to offer?",
+      "Spojte se se světem.":"Connect with the world.","Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.":"Sellers, auction houses and business partners will be able to present their listings to an international audience.",
+      "Chci se stát partnerem":"Become a partner","Globální tržiště. Lokální pravidla. Férový obchod.":"Global marketplace. Local rules. Fair trade.",
+      "EXTERNÍ ZDROJ · DEMO":"EXTERNAL SOURCE · DEMO","UKÁZKOVÝ OBSAH":"DEMO CONTENT",
+      "Orientační cena":"Indicative price","Ukázková nabídka":"Sample listing","Nemovitost":"Real estate",
+      "Vozidlo":"Vehicle","Umění":"Art","WOE aukce":"WOE auction","Průmysl":"Industry",
+      "Zdroj partnera":"Partner source","Interní ukázka":"Internal demo",
+      "Nemovitosti":"Real estate","Sběratelství":"Collectibles","Hledat":"Search"
+    },
+    de: {
+      "JEDNO MÍSTO. CELÝ SVĚT OBCHODU.":"EIN ORT. DIE GANZE WELT DES HANDELS.",
+      "Prozkoumat":"Entdecken","Jak to funguje":"So funktioniert es","Pro prodejce":"Für Verkäufer",
+      "Přihlásit se":"Anmelden","Vytvořit účet":"Konto erstellen",
+      "Objevte hodnotu.":"Entdecken Sie Werte.","Otevřete celý svět.":"Öffnen Sie die Welt.",
+      "Jedna platforma pro výjimečné nabídky, světové aukce a obchodní příležitosti. Od nemovitostí po vzácné sběratelské kousky.":"Eine Plattform für besondere Angebote, weltweite Auktionen und Geschäftsmöglichkeiten. Von Immobilien bis zu seltenen Sammlerstücken.",
+      "Co právě hledáte? Např. veterán, vila, diamant…":"Wonach suchen Sie? Z. B. Oldtimer, Villa, Diamant…",
+      "Všechny kategorie":"Alle Kategorien","Nemovitosti":"Immobilien","Vozidla":"Fahrzeuge",
+      "Umění a starožitnosti":"Kunst & Antiquitäten","Luxus a šperky":"Luxus & Schmuck",
+      "Sběratelství":"Sammlerstücke","Stroje a průmysl":"Maschinen & Industrie","Technologie":"Technologie",
+      "Hledat nabídky":"Angebote suchen","Populární:":"Beliebt:","Veterány":"Oldtimer","Umění":"Kunst","Luxusní hodinky":"Luxusuhren",
+      "A WORLD OF POSSIBILITIES":"EINE WELT VOLLER MÖGLICHKEITEN","Jeden svět.":"Eine Welt.",
+      "Nespočet příležitostí.":"Unzählige Möglichkeiten.","Domy, byty, pozemky":"Häuser, Wohnungen, Grundstücke",
+      "Auta, lodě, veteráni":"Autos, Boote, Oldtimer","Umění, historie, design":"Kunst, Geschichte, Design",
+      "Hodinky, drahokamy, zlato":"Uhren, Edelsteine, Gold","Mince, rarity, memorabilia":"Münzen, Raritäten, Memorabilia",
+      "Technika, výroba, vybavení":"Technik, Fertigung, Ausstattung","Elektronika a inovace":"Elektronik und Innovation",
+      "Objevte další možnosti":"Weitere Möglichkeiten entdecken","CURATED DISCOVERY":"AUSGEWÄHLTE ENTDECKUNGEN",
+      "Svět nabídek ":"Angebote aus aller Welt ","na jednom místě.":"an einem Ort.",
+      "Ukázkový obsah rozhraní. Živé nabídky se zobrazí po napojení ověřených aukčních partnerů.":"Beispielansicht. Live-Angebote erscheinen nach Anbindung geprüfter Auktionspartner.",
+      "Všechny zdroje":"Alle Quellen","Externí aukce":"Externe Auktionen","WOE aukce":"WOE-Auktionen",
+      "Nic jsme nenašli. Zkuste změnit hledaný výraz nebo kategorii.":"Keine Treffer. Ändern Sie Ihren Suchbegriff oder die Kategorie.",
+      "Zobrazené položky jsou demonstrační ukázky, nikoli skutečné aktivní aukce ani cenové nabídky.":"Die angezeigten Einträge sind Beispiele, keine aktiven Auktionen oder echten Preisangebote.",
+      "THREE WAYS TO TRADE":"DREI WEGE ZUM HANDEL","Jasný původ.":"Klare Herkunft.",
+      "Férový obchod.":"Fairer Handel.","Objevujte nabídky z partnerských aukčních domů a tržišť. Vždy s uvedením původního zdroje a odkazem na něj.":"Entdecken Sie Angebote von Partner-Auktionshäusern und Marktplätzen, stets mit Angabe und Link zur Originalquelle.",
+      "AGREGACE PARTNERSKÝCH NABÍDEK":"BÜNDELUNG VON PARTNERANGEBOTEN",
+      "Přihazujte přímo z platformy tam, kde partner povolí a technicky zpřístupní propojení.":"Bieten Sie direkt über die Plattform, sofern der Partner die Verbindung erlaubt und technisch bereitstellt.",
+      "POUZE S AUTORIZOVANOU INTEGRACÍ":"NUR MIT AUTORISIERTER INTEGRATION",
+      "Vlastní aukce pořádané přímo na WORLD OF EXCHANGE. Vlastní pravidla, ověřené nabídky a auditovatelná historie.":"Eigene Auktionen direkt auf WORLD OF EXCHANGE, mit eigenen Regeln, geprüften Angeboten und nachvollziehbarer Historie.",
+      "VLASTNÍ AUKČNÍ SYSTÉM":"EIGENES AUKTIONSSYSTEM","Máte co nabídnout?":"Haben Sie etwas anzubieten?",
+      "Spojte se se světem.":"Verbinden Sie sich mit der Welt.",
+      "Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.":"Verkäufer, Auktionshäuser und Geschäftspartner können ihre Angebote einem internationalen Publikum präsentieren.",
+      "Chci se stát partnerem":"Partner werden","Globální tržiště. Lokální pravidla. Férový obchod.":"Globaler Marktplatz. Lokale Regeln. Fairer Handel.",
+      "EXTERNÍ ZDROJ · DEMO":"EXTERNE QUELLE · DEMO","UKÁZKOVÝ OBSAH":"BEISPIELINHALT",
+      "Orientační cena":"Richtpreis","Ukázková nabídka":"Beispielangebot","Nemovitost":"Immobilie",
+      "Vozidlo":"Fahrzeug","Průmysl":"Industrie","Zdroj partnera":"Partnerquelle","Interní ukázka":"Interne Demo"
+    }
+  };
+  const apply = (locale) => {
+    const lang = dictionaries[locale] ? locale : "cs";
+    const dict = dictionaries[lang] || {};
+    document.documentElement.lang = lang;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const original = node.nodeValue;
+      const trimmed = original.trim();
+      if (dict[trimmed]) node.nodeValue = original.replace(trimmed, dict[trimmed]);
+    }
+    const search = document.querySelector("#search-input");
+    if (search) search.placeholder = lang === "en" ? "What are you looking for? E.g. classic car, villa, diamond…" : lang === "de" ? "Wonach suchen Sie? Z. B. Oldtimer, Villa, Diamant…" : "Co právě hledáte? Např. veterán, vila, diamant…";
+    const select = document.querySelector("#language-select");
+    if (select) select.value = lang;
+    document.documentElement.dataset.locale = lang;
+    try { localStorage.setItem("woe-locale", lang); } catch {}
+  };
+  window.applyWoeLanguage = apply;
+  document.addEventListener("DOMContentLoaded", () => {
+    const select = document.querySelector("#language-select");
+    let saved = "cs";
+    try { saved = localStorage.getItem("woe-locale") || "cs"; } catch {}
+    if (select) select.addEventListener("change", () => { apply(select.value); window.dispatchEvent(new Event("woe:language-change")); });
+    apply(saved);
+  });
+})();
