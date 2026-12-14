@@ -10,7 +10,7 @@ Initial Cloudflare Worker API for account registration, login, logout, and curre
 - `POST /api/auth/logout` — revokes the current session.
 - `GET /api/auth/me` — returns the current user or `user: null`.
 
-## D1 setup
+## Current test environment\n\n- Cloudflare Worker: `world-exchange-api-test`\n- D1 database: `world-exchange-test`\n- Initial schema migration `0001_initial_schema.sql` has been applied to that database.\n- The Worker is deployed with a D1 binding named `DB` and a Cloudflare secret named `PASSWORD_PEPPER`.\n- The Pages project `world-of-exchange` has a service binding named `WOE_API` pointing to this Worker.\n- The Pages project still needs a successful deployment and end-to-end browser verification.\n\n## D1 setup
 
 1. Create a D1 database named `world-of-exchange-db` in the intended Cloudflare account.
 2. Copy its database ID into `worker/wrangler.toml`.
