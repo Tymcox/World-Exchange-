@@ -185,7 +185,8 @@ async function handleLogin(request, env) {
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
 
-  if (body.password.length > 128) return json({ error: "Neplatný e-mail nebo heslo." }, 401);\n  const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
+  if (body.password.length > 128) return json({ error: "Neplatný e-mail nebo heslo." }, 401);
+  const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
   if (!safeEqual(candidate, user.password_hash) || user.status === "suspended" || user.status === "closed") {
     await audit(env, user.id, "auth.login_failed", "user", user.id);
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
