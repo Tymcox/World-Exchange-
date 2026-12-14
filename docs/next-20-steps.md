@@ -9,6 +9,7 @@ Status date: 2026-12-14
 - First interface translation layer added. This is not yet a complete translation of every dynamic label, legal text or future listing.
 - Existing Worker currently contains health and authentication routes only. A reusable read-only source API route is now committed in `workers/sources-api.js`, with its contract in `docs/sources-api.md`; it is not yet integrated into or deployed on the Worker.
 - Cloudflare Pages project is linked to GitHub, but a successful production deployment has not been verified.
+- D1 migration `0002_source_metadata.sql` is committed and applied: nullable country, locale, currency, category and verification fields are present. They remain empty until researched.
 - Registry entries are research candidates, not live integrations. No import, direct bidding or commission is enabled without authorization and agreement.
 
 ## Next 20 steps, in execution order
@@ -46,6 +47,7 @@ Status date: 2026-12-14
 - Rechecked D1 registry: `SELECT COUNT(*)` returned **285** rows. `PRAGMA table_info(sources)` confirmed the expected 12 columns, including the registry access/authorization status fields.
 - Inspected the deployed `world-exchange-api-test` Worker: it has the D1 binding `DB` and the `PASSWORD_PEPPER` secret binding. Existing routes cover health and authentication; `/api/sources` is not deployed.
 - Committed `workers/sources-api.js` (read-only route implementation) and `docs/sources-api.md` (API contract). The route uses parameterized SELECT queries, page-size limits, bounded filters, CORS and cache headers.
-- Verified a sample of registry rows. The sampled records currently have `public_url: null`, so official source URLs and full source metadata still need research and verification.
+- Verified a sample of registry rows. A count query confirms 285 total rows, 0 populated country codes and 0 populated public URLs; official source URLs and full source metadata still need research and verification.
+- Re-read `PRAGMA table_info(sources)` confirms all five nullable metadata columns are present. The API route SELECT list includes those fields.
 - Checked Cloudflare Pages deployments for `world-of-exchange`: the API returned zero deployments. A production deployment is therefore not confirmed.
 - Deployment is intentionally pending: the existing Worker has a secret binding that must be preserved during any upload. The route has not been represented as live or tested over its public URL.
