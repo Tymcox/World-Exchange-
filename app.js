@@ -31,3 +31,55 @@ document.querySelectorAll("[data-toast]").forEach(button=>button.addEventListene
 const menuButton=document.querySelector(".menu-toggle");
 menuButton.addEventListener("click",()=>{const header=document.querySelector(".site-header");const open=header.classList.toggle("menu-open");menuButton.setAttribute("aria-expanded",String(open));menuButton.textContent=open?"×":"☰";});
 renderListings();
+let authMode="login";
+const authOverlay=document.querySelector("#auth-overlay");
+const authForm=document.querySelector("#auth-form");
+const authMessage=document.querySelector("#auth-message");
+function setAuthMode(mode){
+  authMode=mode;
+  const registering=mode==="register";
+  document.querySelector("#auth-title").textContent=registering?"Vytvořit účet.":"Vítejte zpět.";
+  document.querySelector("#auth-description").textContent=registering?"Založte si účet WORLD OF EXCHANGE.":"Přihlaste se ke svému účtu.";
+  document.querySelector("#display-name-field").hidden=!registering;
+  authForm.elements.password.autocomplete=registering?"new-password":"current-password";
+  document.querySelector("#auth-submit").textContent=registering?"Vytvořit účet →":"Přihlásit se →";
+  document.querySelector("#auth-switch").textContent=registering?"Už máte účet? Přihlásit se":"Ještě nemáte účet? Vytvořit účet";
+  authMessage.textContent="";
+}
+function openAuth(mode){setAuthMode(mode);authOverlay.hidden=false;document.body.style.overflow="hidden";}
+function closeAuth(){authOverlay.hidden=true;document.body.style.overflow="";}
+document.querySelectorAll("[data-auth]").forEach(button=>button.addEventListener("click",()=>openAuth(button.dataset.auth)));
+document.querySelector("#auth-close").addEventListener("click",closeAuth);
+authOverlay.addEventListener("click",event=>{if(event.target===authOverlay)closeAuth();});
+document.querySelector("#auth-switch").addEventListener("click",()=>setAuthMode(authMode==="login"?"register":"login"));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!authOverlay.hidden)closeAuth();});
+authForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const submit=document.querySelector("#auth-submit");
+  const form=new FormData(authForm);
+  const payload={email:form.get("email"),password:form.get("password")};
+  if(authMode==="register")payload.displayName=form.get("displayName");
+  submit.disabled=true;submit.textContent="Pracuji…";authMessage.textContent="";
+  try{
+    const response=await fetch("/api/auth/"+(authMode==="register"?"register":"login"),{
+      method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(payload)
+    });
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Požadavek se nepodařilo dokončit.");
+    authMessage.style.color="#347c58";
+    authMessage.textContent=data.notice||"Přihlášení proběhlo úspěšně.";
+    await refreshSession();
+    setTimeout(closeAuth,900);
+  }catch(error){authMessage.style.color="#9b563f";authMessage.textContent=error.message;}
+  finally{submit.disabled=false;submit.textContent=authMode==="register"?"Vytvořit účet →":"Přihlásit se →";}
+});
+async function refreshSession(){
+  try{
+    const response=await fetch("/api/auth/me",{credentials:"same-origin"});
+    const data=await response.json();
+    const indicator=document.querySelector("#user-indicator");
+    if(data.user){indicator.hidden=false;indicator.textContent=data.user.displayName||data.user.email;}
+    else indicator.hidden=true;
+  }catch{}
+}
+refreshSession();
