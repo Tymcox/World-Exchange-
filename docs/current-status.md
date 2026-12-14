@@ -58,3 +58,16 @@ The presence of auth-related tables does not prove that registration, login, pas
 6. Complete payments and controlled production launch.
 
 No production readiness is claimed by this status note.
+
+## Backend audit update — 2026-12-15
+
+The earlier notes above are historical snapshots and are superseded where they conflict with the newer inspection:
+- The deployed Worker source was successfully retrieved from the Cloudflare API.
+- Confirmed deployed routes: health, auth register/login/logout/me, and read-only sources.
+- The frontend still does not call the auth routes; its sign-in/create-account controls remain placeholders. Marketplace cards remain hard-coded demo content.
+- No listing CRUD routes were found. The auction bid handler remains an isolated module and is not connected to the deployed Worker.
+- D1 read-only counts: 0 users, 0 listings, 0 bids, 0 partner agreements, 335 source records. All 335 source records remain research-only and unauthorized for import/direct bidding.
+- The auth code uses PBKDF2-HMAC-SHA-256 (310,000 iterations), per-user salts, a pepper secret, hashed session tokens and seven-day HttpOnly/Secure/SameSite=Lax cookies. Important gaps remain: no email-verification/activation flow, pending users can log in, no password recovery, and registration writes are not atomic.
+- Full detail and recommended implementation order: [docs/backend-audit-2026-12-15.md](backend-audit-2026-12-15.md).
+
+No test user was created and no production deployment or database mutation was performed.
