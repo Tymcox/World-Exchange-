@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="WORLD OF EXCHANGE — globální tržiště, aukce a obchodní příležitosti z celého světa.">
+  <title>WORLD OF EXCHANGE — Global marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="announcement">JEDNO MÍSTO. CELÝ SVĚT OBCHODU. <span>WORLD OF EXCHANGE</span></div>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="WORLD OF EXCHANGE domů"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a>
+    <nav class="main-nav" aria-label="Hlavní navigace">
+      <a href="#explore">Prozkoumat</a><a href="#how">Jak to funguje</a><a href="#sell">Pro prodejce</a>
+    </nav>
+    <div class="header-actions"><button class="language" type="button" aria-label="Jazyk">CS⌄</button><button class="button button-quiet" type="button" data-toast="Registrace bude dostupná v další etapě.">Přihlásit se</button><button class="button button-gold" type="button" data-toast="Registrace bude dostupná v další etapě.">Vytvořit účet</button></div>
+    <button class="menu-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-glow"></div>
+      <div class="hero-content">
+        <div class="eyebrow"><span class="live-dot"></span> THE WORLD IS YOUR MARKET</div>
+        <h1>Objevte hodnotu.<br><em>Otevřete celý svět.</em></h1>
+        <p class="hero-lead">Jedna platforma pro výjimečné nabídky, světové aukce a obchodní příležitosti. Od nemovitostí po vzácné sběratelské kousky.</p>
+        <div class="search-panel" id="explore">
+          <label class="search-field"><span>⌕</span><input id="search-input" type="search" placeholder="Co právě hledáte? Např. veterán, vila, diamant…" autocomplete="off"></label>
+          <label class="select-field"><span class="sr-only">Kategorie</span><select id="category-filter"><option value="all">Všechny kategorie</option><option value="real-estate">Nemovitosti</option><option value="vehicles">Vozidla</option><option value="art">Umění a starožitnosti</option><option value="luxury">Luxus a šperky</option><option value="collectibles">Sběratelství</option><option value="industry">Stroje a průmysl</option><option value="technology">Technologie</option></select></label>
+          <button class="button button-gold search-button" id="search-button">Hledat nabídky <span>→</span></button>
+        </div>
+        <div class="popular"><span>Populární:</span><button data-search="nemovitosti">Nemovitosti</button><button data-search="veterány">Veterány</button><button data-search="umění">Umění</button><button data-search="hodinky">Luxusní hodinky</button></div>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="globe"><div class="globe-lines"></div><div class="globe-shine"></div></div><div class="floating-tag tag-top">GLOBAL REACH <b>✦</b></div><div class="floating-tag tag-bottom"><span class="live-dot"></span> WORLDWIDE OPPORTUNITIES</div></div>
+      <div class="hero-foot"><span>01 / DISCOVER WITHOUT BORDERS</span><span>SCROLL TO EXPLORE ↓</span></div>
+    </section>
+
+    <section class="category-section section-wrap">
+      <div class="section-heading"><div><div class="eyebrow dark-eyebrow">A WORLD OF POSSIBILITIES</div><h2>Jeden svět. <em>Nespočet příležitostí.</em></h2></div><a class="text-link" href="#listings">Všechny kategorie <span>↗</span></a></div>
+      <div class="category-grid">
+        <button class="category-card cat-property" data-category="real-estate"><span class="category-icon">⌂</span><span><b>Nemovitosti</b><small>Domy, byty, pozemky</small></span><i>↗</i></button>
+        <button class="category-card cat-vehicles" data-category="vehicles"><span class="category-icon">◇</span><span><b>Vozidla</b><small>Auta, lodě, veteráni</small></span><i>↗</i></button>
+        <button class="category-card cat-art" data-category="art"><span class="category-icon">◈</span><span><b>Umění a starožitnosti</b><small>Umění, historie, design</small></span><i>↗</i></button>
+        <button class="category-card cat-luxury" data-category="luxury"><span class="category-icon">✧</span><span><b>Luxus a šperky</b><small>Hodinky, drahokamy, zlato</small></span><i>↗</i></button>
+        <button class="category-card cat-collect" data-category="collectibles"><span class="category-icon">◎</span><span><b>Sběratelství</b><small>Mince, rarity, memorabilia</small></span><i>↗</i></button>
+        <button class="category-card cat-industry" data-category="industry"><span class="category-icon">⚙</span><span><b>Stroje a průmysl</b><small>Technika, výroba, vybavení</small></span><i>↗</i></button>
+        <button class="category-card cat-tech" data-category="technology"><span class="category-icon">⌘</span><span><b>Technologie</b><small>Elektronika a inovace</small></span><i>↗</i></button>
+        <button class="category-card cat-more" data-category="all"><span class="category-icon">＋</span><span><b>A mnoho dalšího</b><small>Objevte další možnosti</small></span><i>↗</i></button>
+      </div>
+    </section>
+
+    <section class="listings-section" id="listings">
+      <div class="section-wrap">
+        <div class="section-heading"><div><div class="eyebrow dark-eyebrow">CURATED DISCOVERY</div><h2>Svět nabídek <em>na jednom místě.</em></h2><p class="section-subtitle">Ukázkový obsah rozhraní. Živé nabídky se zobrazí po napojení ověřených aukčních partnerů.</p></div><div class="listing-controls"><select id="mode-filter" aria-label="Typ aukce"><option value="all">Všechny zdroje</option><option value="external">Externí aukce</option><option value="woe">WOE aukce</option></select></div></div>
+        <div class="listing-grid" id="listing-grid" aria-live="polite"></div>
+        <div class="empty-state" id="empty-state" hidden>Nic jsme nenašli. Zkuste změnit hledaný výraz nebo kategorii.</div>
+        <div class="demo-note"><span>ⓘ</span> Zobrazené položky jsou demonstrační ukázky, nikoli skutečné aktivní aukce ani cenové nabídky.</div>
+      </div>
+    </section>
+
+    <section class="modes-section" id="how"><div class="section-wrap"><div class="eyebrow">THREE WAYS TO TRADE</div><h2>Jasný původ. <em>Férový obchod.</em></h2><div class="mode-grid">
+      <article class="mode-card"><div class="mode-number">01</div><div class="mode-symbol">↗</div><h3>WORLD AUCTIONS</h3><p>Objevujte nabídky z partnerských aukčních domů a tržišť. Vždy s uvedením původního zdroje a odkazem na něj.</p><span class="mode-status">AGREGACE PARTNERSKÝCH NABÍDEK</span></article>
+      <article class="mode-card mode-featured"><div class="mode-number">02</div><div class="mode-symbol">⌁</div><h3>LIVE BIDDING</h3><p>Přihazujte přímo z platformy tam, kde partner povolí a technicky zpřístupní propojení.</p><span class="mode-status">POUZE S AUTORIZOVANOU INTEGRACÍ</span></article>
+      <article class="mode-card"><div class="mode-number">03</div><div class="mode-symbol">✦</div><h3>WOE AUCTIONS</h3><p>Vlastní aukce pořádané přímo na WORLD OF EXCHANGE. Vlastní pravidla, ověřené nabídky a auditovatelná historie.</p><span class="mode-status">VLASTNÍ AUKČNÍ SYSTÉM</span></article>
+    </div></div></section>
+
+    <section class="seller-section section-wrap" id="sell"><div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.</p><button class="button button-gold" data-toast="Partnerský program připravujeme pro další etapu.">Chci se stát partnerem <span>→</span></button></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div></section>
+  </main>
+  <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a><span>© 2026 WORLD OF EXCHANGE</span><span>Globální tržiště. Lokální pravidla. Férový obchod.</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
