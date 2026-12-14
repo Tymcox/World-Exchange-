@@ -14,26 +14,26 @@ Status date: 2026-12-14
 
 ## Next 20 steps, in execution order
 
-1. [CODE PREPARED] Read-only `GET /api/sources` route committed with pagination, search, region and source-type filters. Worker integration and deployment remain outstanding.
-2. Test the endpoint against the deployed Worker, including empty results, invalid filters, limits and error responses.
+1. [DONE] Read-only `GET /api/sources` deployed on the test Worker with pagination, search, region and source-type filters.
+2. [SMOKE TESTED] API health, first page (5 of 285), regional pagination, text/type filters, invalid limit (HTTP 400) and unauthenticated `/api/auth/me` were checked against the live test Worker. Full automated browser/UI tests remain pending.
 3. Complete source metadata: official website, country, locale, currency, categories and verification timestamp.
 4. Normalize country and region identifiers using stable codes.
 5. Add localized source names and descriptions, keeping canonical names unchanged.
 6. Finish Czech, English and German interface translations, including dynamic listing cards, form errors, notices, legal text and email templates.
-7. Publish a searchable source directory with original-source links and clear status labels.
+7. [PREVIEW DEPLOYED] Added a live searchable directory UI connected to the read-only API, with region/type filters, pagination, authorization statuses and original-URL handling. Preview is deployed; dynamic browser interaction still needs verification.
 8. Add source detail pages with market, category, access route and verification history.
 9. Build a protected admin workflow to review, approve, pause and update sources.
-10. Implement a common connector interface with timeouts, retries, rate limits, structured logs and secret storage.
+10. Implement a common connector interface with timeouts, retries, rate limits, structured logs and secret storage. (Not started.)
 11. Prioritize a first partner cohort based on business value and feasible official access.
 12. Add partner onboarding records for contacts, technical requirements, agreement scope and renewal dates.
-13. Enforce a permission gate: no feed import or direct bidding before documented authorization.
-14. Build ingestion and normalization with deduplication and original URL retention.
+13. [SCHEMA FOUNDATION] Partner agreement fields default listing import and direct bidding to disabled; runtime enforcement across connector jobs remains outstanding.
+14. [DATABASE FOUNDATION] Source verification history and metadata columns exist; ingestion, deduplication and URL retention pipeline remains outstanding.
 15. Add listing lifecycle states, freshness timestamps and stale-listing handling.
-16. Create partner attribution and commission rules, including payer, eligible event and settlement evidence.
+16. [SCHEMA FOUNDATION] Contract-backed partner agreements and commission ledger exist. No live rate is active because no signed partner contract is recorded.
 17. Add transaction reconciliation, refunds, chargebacks and partner reporting.
-18. Design user accounts, watchlists, saved searches and multilingual notifications.
+18. [PARTIAL] User/session/profile tables and basic register/login/me/logout routes already exist. Email verification, watchlists, saved searches and notifications remain outstanding.
 19. Complete security, privacy, consumer-law, tax and regulated-finance reviews for the relevant markets.
-20. Run end-to-end tests, stage deployment, production rollout, monitoring and rollback rehearsal.
+20. [PREVIEW DEPLOYED] Cloudflare Pages preview deployed successfully at `https://preview-source-directory.world-of-exchange.pages.dev`. Production rollout and rollback rehearsal remain outstanding.
 
 ## Execution log addendum — 2026-12-14\n
 - Existing auction data model was inspected: listings, bids, orders and audit tables already exist. Migration `0003_auction_safety.sql` is committed and applied with WOE-vs-external listing separation, reserve/buy-now fields, bid-extension setting, winner/close metadata, bid idempotency and query indexes.
@@ -55,3 +55,10 @@ Status date: 2026-12-14
 - Re-read `PRAGMA table_info(sources)` confirms all five nullable metadata columns are present. The API route SELECT list includes those fields.
 - Checked Cloudflare Pages deployments for `world-of-exchange`: the API returned zero deployments. A production deployment is therefore not confirmed.
 - Deployment is intentionally pending: the existing Worker has a secret binding that must be preserved during any upload. The route has not been represented as live or tested over its public URL.
+
+- Test Worker version 6 is deployed at 100% traffic. Its D1 binding `DB` and secret binding `PASSWORD_PEPPER` were preserved using Cloudflare's version upload binding-retention mechanism. Health and authentication-me endpoints still respond.
+- Read-only API smoke tests returned 285 total sources, 57 pages at a page size of 5, 12 Australia/New Zealand sources, 10 Japan marketplace-auction matches, and HTTP 400 for an invalid page size.
+- Pages preview deployment `071a17ae` completed all stages successfully and publishes 17 files. It is a preview deployment only, not production.
+- A visual browser interaction test was blocked because the connected browser automation wallet is below its required balance. Static preview fetch and live API requests succeeded.
+- Auction schema and isolated bid-handler code are committed; there are currently 0 listings and 0 bids in the test database. No real bidding or payment processing is active.
+- Partner and commission schema is present; there are 0 partner agreements and 0 commission ledger rows. This is intentional until signed terms exist.
