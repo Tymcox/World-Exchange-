@@ -1,15 +1,19 @@
 PRAGMA foreign_keys = ON;
 
+-- Existing marketplace core tables may already be present. Keep this migration
+-- additive so it can be applied safely to the current WOE test database.
 CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY NOT NULL,
-  email TEXT NOT NULL COLLATE NOCASE UNIQUE,
-  password_hash TEXT NOT NULL,
-  password_salt TEXT NOT NULL,
-  password_iterations INTEGER NOT NULL,
-  status TEXT NOT NULL DEFAULT 'pending_verification'
-    CHECK (status IN ('pending_verification', 'active', 'suspended', 'closed')),
-  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  id TEXT PRIMARY KEY,
+  email_normalized TEXT NOT NULL UNIQUE,
+  password_hash TEXT,
+  display_name TEXT,
+  role TEXT NOT NULL DEFAULT 'buyer'
+    CHECK(role IN ('buyer','seller','moderator','admin')),
+  country_code TEXT,
+  preferred_locale TEXT NOT NULL DEFAULT 'en',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK(status IN ('pending','active','suspended','closed'))
 );
 
 CREATE TABLE IF NOT EXISTS user_profiles (
