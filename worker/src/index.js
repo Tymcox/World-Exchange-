@@ -39,7 +39,7 @@ async function sha256(value) {
   return base64url(new Uint8Array(digest));
 }
 
-async function derivePassword(password, salt, pepper) {
+async function derivePassword(password, salt, pepper, iterations = PASSWORD_ITERATIONS) {
   const material = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(password + pepper),
@@ -48,7 +48,7 @@ async function derivePassword(password, salt, pepper) {
     ["deriveBits"],
   );
   const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt: fromBase64url(salt), iterations: PASSWORD_ITERATIONS },
+    { name: "PBKDF2", hash: "SHA-256", salt: fromBase64url(salt), iterations },
     material,
     256,
   );
@@ -111,7 +111,7 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(
-    "SELECT u.id, u.email, u.status, p.display_name, p.first_name, p.last_name, p.country_code, p.locale, s.id AS session_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
+    "SELECT u.id, u.email_normalized AS email, u.status, p.display_name, p.first_name, p.last_name, p.country_code, p.locale, s.id AS session_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
   ).bind(tokenHash, new Date().toISOString()).first();
   if (!row) return null;
   await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
@@ -145,8 +145,8 @@ async function handleRegister(request, env) {
 
   try {
     await env.DB.prepare(
-      "INSERT INTO users (id, email, password_hash, password_salt, password_iterations) VALUES (?, ?, ?, ?, ?)",
-    ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS).run();
+      "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
+    ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName).run();
   } catch (error) {
     if (String(error).toLowerCase().includes("unique")) {
       return json({ error: "Účet s tímto e-mailem už existuje." }, 409);
@@ -156,11 +156,11 @@ async function handleRegister(request, env) {
 
   await env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)")
     .bind(userId, displayName).run();
-  await audit(env, userId, "account.created", "user", userId, { status: "pending_verification" });
+  await audit(env, userId, "account.created", "user", userId, { status: "pending" });
 
   const token = await createSession(userId, env);
   return json({
-    user: { id: userId, email, displayName, status: "pending_verification" },
+    user: { id: userId, email, displayName, status: "pending" },
     notice: "Účet byl vytvořen. Před obchodováním bude nutné ověřit e-mail.",
   }, 201, { "Set-Cookie": `woe_session=${token}; ${cookieOptions(SESSION_TTL_SECONDS)}` });
 }
@@ -176,7 +176,7 @@ async function handleLogin(request, env) {
   }
 
   const user = await env.DB.prepare(
-    "SELECT id, email, password_hash, password_salt, password_iterations, status FROM users WHERE email = ? LIMIT 1",
+    "SELECT id, email_normalized AS email, password_hash, password_salt, password_iterations, status FROM users WHERE email_normalized = ? LIMIT 1",
   ).bind(email).first();
 
   if (!user) {
@@ -185,7 +185,7 @@ async function handleLogin(request, env) {
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
 
-  const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER);
+  if (body.password.length > 128) return json({ error: "Neplatný e-mail nebo heslo." }, 401);\n  const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
   if (!safeEqual(candidate, user.password_hash) || user.status === "suspended" || user.status === "closed") {
     await audit(env, user.id, "auth.login_failed", "user", user.id);
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
