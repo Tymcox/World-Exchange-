@@ -154,3 +154,122 @@ sourceType.addEventListener("change", () => { sourcePage = 1; loadSourceDirector
 sourcePrev.addEventListener("click", () => { if (sourcePage > 1) { sourcePage--; loadSourceDirectory(); } });
 sourceNext.addEventListener("click", () => { if (sourcePage < sourcePages) { sourcePage++; loadSourceDirectory(); } });
 loadSourceDirectory();
+
+
+// Account access uses same-origin Pages Functions proxy; session cookies stay on this site.
+const authDialog = document.querySelector("#auth-dialog");
+const authForm = document.querySelector("#auth-form");
+const authMessage = document.querySelector("#auth-message");
+const authNameWrap = document.querySelector("#auth-name-wrap");
+const authTitle = document.querySelector("#auth-title");
+const authSubmit = document.querySelector("#auth-submit");
+const authHelp = document.querySelector("#auth-help");
+const authAccount = document.querySelector("#auth-account");
+const authAccountLabel = document.querySelector("#auth-account-label");
+let authMode = "login";
+let authBusy = false;
+
+function setAuthMode(mode) {
+  authMode = mode === "register" ? "register" : "login";
+  const registering = authMode === "register";
+  authTitle.textContent = registering ? "Vytvořit účet" : "Přihlášení";
+  authSubmit.textContent = registering ? "Vytvořit účet" : "Přihlásit se";
+  authNameWrap.hidden = !registering;
+  document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+  authHelp.textContent = registering
+    ? "Heslo musí mít alespoň 12 znaků. Po registraci bude účet čekat na ověření."
+    : "Použijte e-mail a heslo ke svému účtu.";
+  document.querySelector("#auth-tab-login").classList.toggle("is-active", !registering);
+  document.querySelector("#auth-tab-register").classList.toggle("is-active", registering);
+  authMessage.textContent = "";
+}
+
+function openAuth(mode) {
+  setAuthMode(mode);
+  authForm.reset();
+  authDialog.showModal();
+  document.querySelector("#auth-email").focus();
+}
+
+document.querySelector("#auth-login-open").addEventListener("click", () => openAuth("login"));
+document.querySelector("#auth-register-open").addEventListener("click", () => openAuth("register"));
+document.querySelector("#auth-tab-login").addEventListener("click", () => setAuthMode("login"));
+document.querySelector("#auth-tab-register").addEventListener("click", () => setAuthMode("register"));
+document.querySelector("#auth-close").addEventListener("click", () => authDialog.close());
+authDialog.addEventListener("click", event => {
+  if (event.target === authDialog) authDialog.close();
+});
+
+async function refreshAuthState() {
+  try {
+    const response = await fetch("/api/auth/me", {credentials:"same-origin", headers:{Accept:"application/json"}});
+    if (!response.ok) throw new Error("Session lookup failed");
+    const result = await response.json();
+    if (result.user) {
+      const label = result.user.displayName || result.user.email;
+      authAccountLabel.textContent = result.user.status === "active" ? label : label + " · čeká na ověření";
+      authAccount.hidden = false;
+      document.querySelector("#auth-login-open").hidden = true;
+      document.querySelector("#auth-register-open").hidden = true;
+    } else {
+      authAccount.hidden = true;
+      document.querySelector("#auth-login-open").hidden = false;
+      document.querySelector("#auth-register-open").hidden = false;
+    }
+  } catch (error) {
+    console.warn("WOE session check unavailable", error);
+  }
+}
+
+authForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (authBusy) return;
+  const email = document.querySelector("#auth-email").value.trim();
+  const password = document.querySelector("#auth-password").value;
+  const displayName = document.querySelector("#auth-name").value.trim();
+  if (authMode === "register" && password.length < 12) {
+    authMessage.textContent = "Heslo musí mít alespoň 12 znaků.";
+    return;
+  }
+  authBusy = true;
+  authSubmit.disabled = true;
+  authSubmit.textContent = "Odesílám…";
+  authMessage.textContent = "";
+  try {
+    const response = await fetch("/api/auth/" + authMode, {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify({email,password,displayName})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
+    if (authMode === "register") {
+      authMessage.textContent = "Účet byl vytvořen a čeká na ověření. Zatím není možné obchodovat ani přihazovat.";
+    } else {
+      authMessage.textContent = result.user?.status === "active"
+        ? "Přihlášení proběhlo úspěšně."
+        : "Přihlášení proběhlo. Účet zatím čeká na ověření a obchodování není povoleno.";
+    }
+    await refreshAuthState();
+  } catch (error) {
+    authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+  } finally {
+    authBusy = false;
+    authSubmit.disabled = false;
+    authSubmit.textContent = authMode === "register" ? "Vytvořit účet" : "Přihlásit se";
+  }
+});
+
+document.querySelector("#auth-logout").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/auth/logout", {method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});
+    if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
+    await refreshAuthState();
+    showToast("Byli jste odhlášeni.");
+  } catch (error) {
+    showToast(error.message || "Odhlášení se nepodařilo.");
+  }
+});
+
+refreshAuthState();
