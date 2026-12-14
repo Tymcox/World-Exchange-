@@ -53,4 +53,4 @@ These are planned components, not yet deployed or connected. Provider choices wi
 
 **Stage 1 – frontend prototype committed.** The repository now contains a responsive marketplace landing page with category navigation, client-side demo search and filters, and explicit labels separating external-source discovery from WOE auction concepts. All displayed listings are sample content only. There is still no production backend, authentication, live external feed, real bidding, payment processing, or verified Cloudflare deployment.
 
-See [docs/architecture.md](docs/architecture.md) for the initial system design and [docs/roadmap.md](docs/roadmap.md) for delivery stages.
+See [docs/architecture.md](docs/architecture.md) for the initial system design, [docs/roadmap.md](docs/roadmap.md) for delivery stages, and [docs/current-status.md](docs/current-status.md) for the latest verified implementation status.
