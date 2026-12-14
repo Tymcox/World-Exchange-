@@ -51,6 +51,6 @@ These are planned components, not yet deployed or connected. Provider choices wi
 
 ## Project status
 
-**Stage 1 – frontend prototype committed.** The repository now contains a responsive marketplace landing page with category navigation, client-side demo search and filters, and explicit labels separating external-source discovery from WOE auction concepts. All displayed listings are sample content only. There is still no production backend, authentication, live external feed, real bidding, payment processing, or verified Cloudflare deployment.
+**Stage 2 – authentication foundation deployed to the test Worker.** The responsive frontend prototype is in place. A D1 schema for users, profiles, sessions, rate limits, and audit logs has been applied to the existing `world-exchange-test` database. The `world-exchange-api-test` Worker now contains registration, login, logout, and session endpoints and is bound to that database. Its `PASSWORD_PEPPER` is stored as a Cloudflare Worker secret. The frontend-to-API Pages service binding is configured in Cloudflare. The GitHub branch `feature/auth-d1-foundation` contains the implementation. Public Pages deployment and end-to-end browser testing are still pending; email verification, account recovery, live feeds, bidding, and payments are not implemented.
 
 See [docs/architecture.md](docs/architecture.md) for the initial system design and [docs/roadmap.md](docs/roadmap.md) for delivery stages.
