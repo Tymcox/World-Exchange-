@@ -19,7 +19,7 @@
     <nav class="main-nav" aria-label="Hlavní navigace">
       <a href="#explore">Prozkoumat</a><a href="#how">Jak to funguje</a><a href="#sell">Pro prodejce</a>
     </nav>
-    <div class="header-actions"><button class="language" type="button" aria-label="Jazyk">CS⌄</button><button class="button button-quiet" type="button" data-toast="Registrace bude dostupná v další etapě.">Přihlásit se</button><button class="button button-gold" type="button" data-toast="Registrace bude dostupná v další etapě.">Vytvořit účet</button></div>
+    <div class="header-actions"><button class="language" type="button" aria-label="Jazyk">CS⌄</button><button class="button button-quiet" type="button" data-auth="login">Přihlásit se</button><button class="button button-gold" type="button" data-auth="register">Vytvořit účet</button><span class="user-indicator" id="user-indicator" hidden></span></div>
     <button class="menu-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
   </header>
 
@@ -73,6 +73,23 @@
     <section class="seller-section section-wrap" id="sell"><div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.</p><button class="button button-gold" data-toast="Partnerský program připravujeme pro další etapu.">Chci se stát partnerem <span>→</span></button></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div></section>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a><span>© 2026 WORLD OF EXCHANGE</span><span>Globální tržiště. Lokální pravidla. Férový obchod.</span></footer>
+  <section class="auth-overlay" id="auth-overlay" hidden aria-modal="true" role="dialog" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <button class="auth-close" id="auth-close" aria-label="Zavřít">×</button>
+      <div class="eyebrow dark-eyebrow">WORLD OF EXCHANGE ACCOUNT</div>
+      <h2 id="auth-title">Vítejte zpět.</h2>
+      <p id="auth-description">Přihlaste se ke svému účtu.</p>
+      <form id="auth-form">
+        <label class="auth-label">E-mail<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label class="auth-label">Heslo<input type="password" name="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+        <label class="auth-label" id="display-name-field" hidden>Jméno / název účtu<input type="text" name="displayName" maxlength="80" autocomplete="name"></label>
+        <button class="button button-gold auth-submit" id="auth-submit" type="submit">Přihlásit se →</button>
+        <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      </form>
+      <button class="auth-switch" id="auth-switch" type="button">Ještě nemáte účet? Vytvořit účet</button>
+      <p class="auth-legal">Registrace je zatím technický testovací základ. Ověření e-mailu a produkční zabezpečení se doplní před veřejným spuštěním.</p>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
