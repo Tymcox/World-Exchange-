@@ -130,15 +130,17 @@ async function loadSourceDirectory() {
     const page = result.pagination || {};
     sourcePages = page.totalPages || 1;
     sourcePage = page.page || sourcePage;
-    sourceTotal.textContent = (page.total ?? items.length) + " zdrojů v katalogu";
-    sourcePageLabel.textContent = "Strana " + sourcePage + " / " + sourcePages;
+    const locale = document.documentElement.dataset.locale || "cs";
+    const total = page.total ?? items.length;
+    sourceTotal.textContent = locale === "en" ? total + " sources in directory" : locale === "de" ? total + " Quellen im Verzeichnis" : total + " zdrojů v katalogu";
+    sourcePageLabel.textContent = locale === "en" ? "Page " + sourcePage + " / " + sourcePages : locale === "de" ? "Seite " + sourcePage + " / " + sourcePages : "Strana " + sourcePage + " / " + sourcePages;
     sourcePrev.disabled = !page.hasPreviousPage;
     sourceNext.disabled = !page.hasNextPage;
     sourceEmpty.hidden = items.length > 0;
     if (window.applyWoeLanguage) window.applyWoeLanguage(document.documentElement.dataset.locale || "cs");
   } catch (error) {
     if (requestId !== sourceRequest) return;
-    sourceTotal.textContent = "Katalog není dostupný";
+    sourceTotal.textContent = (document.documentElement.dataset.locale === "en" ? "Directory unavailable" : document.documentElement.dataset.locale === "de" ? "Verzeichnis nicht verfügbar" : "Katalog není dostupný");
     sourceError.hidden = false;
     sourcePrev.disabled = true;
     sourceNext.disabled = true;
