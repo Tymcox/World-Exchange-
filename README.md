@@ -51,6 +51,6 @@ These are planned components, not yet deployed or connected. Provider choices wi
 
 ## Project status
 
-**Stage 0 – repository initialized.** Product scope and initial architecture are documented. No production application, live auction integration, payment processing, or Cloudflare deployment is claimed at this stage.
+**Stage 1 – frontend prototype committed.** The repository now contains a responsive marketplace landing page with category navigation, client-side demo search and filters, and explicit labels separating external-source discovery from WOE auction concepts. All displayed listings are sample content only. There is still no production backend, authentication, live external feed, real bidding, payment processing, or verified Cloudflare deployment.
 
 See [docs/architecture.md](docs/architecture.md) for the initial system design and [docs/roadmap.md](docs/roadmap.md) for delivery stages.
