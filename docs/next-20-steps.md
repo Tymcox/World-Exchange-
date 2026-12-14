@@ -7,13 +7,13 @@ Status date: 2026-12-14
 - Cloudflare D1 test database seeded and verified: 285 rows across 8 regions.
 - Website language selector added for Czech, English and German.
 - First interface translation layer added. This is not yet a complete translation of every dynamic label, legal text or future listing.
-- Existing Worker currently contains health and authentication routes only. A public source-list API is still outstanding.
+- Existing Worker currently contains health and authentication routes only. A reusable read-only source API route is now committed in `workers/sources-api.js`, with its contract in `docs/sources-api.md`; it is not yet integrated into or deployed on the Worker.
 - Cloudflare Pages project is linked to GitHub, but a successful production deployment has not been verified.
 - Registry entries are research candidates, not live integrations. No import, direct bidding or commission is enabled without authorization and agreement.
 
 ## Next 20 steps, in execution order
 
-1. Add read-only `GET /api/sources` with pagination, search, region and source-type filters.
+1. [CODE PREPARED] Read-only `GET /api/sources` route committed with pagination, search, region and source-type filters. Worker integration and deployment remain outstanding.
 2. Test the endpoint against the deployed Worker, including empty results, invalid filters, limits and error responses.
 3. Complete source metadata: official website, country, locale, currency, categories and verification timestamp.
 4. Normalize country and region identifiers using stable codes.
@@ -40,3 +40,12 @@ Status date: 2026-12-14
 - Commission is recorded only where a signed partner agreement defines attribution and payment terms.
 - Stock, derivatives and crypto execution remain separate regulated workstreams.
 - Public browsing remains free as the product principle.
+
+
+## Execution log — 2026-12-14
+- Rechecked D1 registry: `SELECT COUNT(*)` returned **285** rows. `PRAGMA table_info(sources)` confirmed the expected 12 columns, including the registry access/authorization status fields.
+- Inspected the deployed `world-exchange-api-test` Worker: it has the D1 binding `DB` and the `PASSWORD_PEPPER` secret binding. Existing routes cover health and authentication; `/api/sources` is not deployed.
+- Committed `workers/sources-api.js` (read-only route implementation) and `docs/sources-api.md` (API contract). The route uses parameterized SELECT queries, page-size limits, bounded filters, CORS and cache headers.
+- Verified a sample of registry rows. The sampled records currently have `public_url: null`, so official source URLs and full source metadata still need research and verification.
+- Checked Cloudflare Pages deployments for `world-of-exchange`: the API returned zero deployments. A production deployment is therefore not confirmed.
+- Deployment is intentionally pending: the existing Worker has a secret binding that must be preserved during any upload. The route has not been represented as live or tested over its public URL.
