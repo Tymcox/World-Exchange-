@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
   <title>Ověření e-mailu | WORLD OF EXCHANGE</title>
   <style>
     :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #090d14; color: #eef3fb; }
@@ -92,7 +93,7 @@
       status.textContent = copy.pending;
 
       const url = new URL(window.location.href);
-      const token = url.searchParams.get("token") || "";
+      const token = url.hash.slice(1);
       window.history.replaceState(null, "", url.pathname);
 
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
