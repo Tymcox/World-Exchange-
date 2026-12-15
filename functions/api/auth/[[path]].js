@@ -7,31 +7,34 @@ const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/me"
 ]);
 
+function jsonError(message, status, extraHeaders = {}) {
+  return new Response(JSON.stringify({ error: message }), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      ...extraHeaders
+    }
+  });
+}
+
 export async function onRequest({ request }) {
   const incomingUrl = new URL(request.url);
   const targetPath = incomingUrl.pathname;
 
   if (!ALLOWED_AUTH_PATHS.has(targetPath)) {
-    return new Response(JSON.stringify({ error: "Endpoint nebyl nalezen." }), {
-      status: 404,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-    });
+    return jsonError("Endpoint nebyl nalezen.", 404);
   }
 
   if (!["GET", "POST"].includes(request.method)) {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Allow": "GET, POST", "Cache-Control": "no-store" }
-    });
+    return jsonError("Method not allowed", 405, { Allow: "GET, POST" });
   }
 
-  // Reject cross-site state-changing requests before forwarding them.
+  // Every browser-facing state-changing request must carry the exact Pages origin.
+  // Missing Origin is rejected as well: accepting it would reopen the CSRF gap.
   const incomingOrigin = request.headers.get("Origin");
-  if (request.method === "POST" && incomingOrigin && incomingOrigin !== incomingUrl.origin) {
-    return new Response(JSON.stringify({ error: "Požadavek z nedůvěryhodného původu byl odmítnut." }), {
-      status: 403,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-    });
+  if (request.method === "POST" && incomingOrigin !== incomingUrl.origin) {
+    return jsonError("Požadavek z nedůvěryhodného původu byl odmítnut.", 403);
   }
 
   const upstreamUrl = new URL(targetPath + incomingUrl.search, AUTH_UPSTREAM);
@@ -59,9 +62,6 @@ export async function onRequest({ request }) {
       headers: responseHeaders
     });
   } catch {
-    return new Response(JSON.stringify({ error: "Přihlašovací služba je dočasně nedostupná." }), {
-      status: 502,
-      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-    });
+    return jsonError("Přihlašovací služba je dočasně nedostupná.", 502);
   }
 }
