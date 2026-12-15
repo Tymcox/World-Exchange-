@@ -283,3 +283,32 @@ test("simultaneous resend requests create and send only one outstanding token", 
   assert.equal(deliveries, 1, "exactly one email should be delivered");
   assert.equal(db.tokens.filter((item) => item.consumed_at === null).length, 1);
 });
+
+
+test("verification identity throttling applies across changing IP addresses", async () => {
+  const db = new FakeD1();
+  const env = { DB: db, PASSWORD_PEPPER: pepper };
+  const token = "A".repeat(43);
+  for (let index = 0; index < 10; index += 1) {
+    const response = await worker.fetch(new Request("https://api.example/api/auth/verify-email", {
+      method: "POST",
+      headers: {
+        Origin: "https://api.example",
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": `192.0.2.${index + 1}`,
+      },
+      body: JSON.stringify({ token }),
+    }), env);
+    assert.equal(response.status, 400);
+  }
+  const blocked = await worker.fetch(new Request("https://api.example/api/auth/verify-email", {
+    method: "POST",
+    headers: {
+      Origin: "https://api.example",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "198.51.100.77",
+    },
+    body: JSON.stringify({ token }),
+  }), env);
+  assert.equal(blocked.status, 429);
+});
