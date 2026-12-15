@@ -166,7 +166,10 @@ async function issueVerificationEmail(user, env) {
 
     const response = await env.EMAIL_DELIVERY.fetch(new Request("https://email-delivery.internal/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${env.EMAIL_DELIVERY_TOKEN || ""}`,
+      },
       body: JSON.stringify({
         to: user.email,
         subject: "Ověření e-mailu | WORLD OF EXCHANGE",
