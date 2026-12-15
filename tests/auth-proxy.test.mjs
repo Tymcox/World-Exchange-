@@ -1,0 +1,100 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { onRequest } from "../functions/api/auth/[[path]].js";
+
+const originalFetch = globalThis.fetch;
+
+function context(path, { method = "GET", origin = "https://woe.example", cookie } = {}) {
+  const headers = new Headers();
+  if (origin) headers.set("Origin", origin);
+  if (cookie) headers.set("Cookie", cookie);
+  if (method === "POST") headers.set("Content-Type", "application/json");
+  return {
+    request: new Request(`https://woe.example${path}`, {
+      method,
+      headers,
+      ...(method === "POST" ? { body: JSON.stringify({ email: "test@example.com" }) } : {}),
+    }),
+  };
+}
+
+test("auth proxy rejects paths outside its explicit allowlist", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    const response = await onRequest(context("/api/auth/verify-email"));
+    assert.equal(response.status, 404);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auth proxy rejects cross-origin state-changing requests before forwarding", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    const response = await onRequest(context("/api/auth/login", {
+      method: "POST",
+      origin: "https://attacker.example",
+    }));
+    assert.equal(response.status, 403);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auth proxy rejects methods outside GET and POST", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    const request = new Request("https://woe.example/api/auth/me", { method: "DELETE" });
+    const response = await onRequest({ request });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("Allow"), "GET, POST");
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("same-origin auth request forwards session cookie and preserves upstream Set-Cookie", async () => {
+  let forwarded;
+  globalThis.fetch = async (request) => {
+    forwarded = request;
+    return new Response(JSON.stringify({ user: { status: "pending" } }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Set-Cookie": "woe_session=opaque; Path=/; HttpOnly; Secure; SameSite=Lax",
+      },
+    });
+  };
+  try {
+    const response = await onRequest(context("/api/auth/me", {
+      cookie: "woe_session=existing",
+    }));
+    assert.equal(response.status, 200);
+    assert.equal(forwarded.headers.get("Cookie"), "woe_session=existing");
+    assert.equal(forwarded.headers.get("Origin"), "https://world-exchange-api-test.safry-jan1986.workers.dev");
+    assert.match(response.headers.get("Set-Cookie") || "", /woe_session=opaque/);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.deepEqual(await response.json(), { user: { status: "pending" } });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("auth proxy returns a controlled 502 when the upstream is unavailable", async () => {
+  globalThis.fetch = async () => { throw new Error("upstream unavailable"); };
+  try {
+    const response = await onRequest(context("/api/auth/login", { method: "POST" }));
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.match((await response.json()).error, /dočasně nedostupná/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
