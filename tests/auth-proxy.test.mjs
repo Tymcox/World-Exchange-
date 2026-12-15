@@ -22,7 +22,7 @@ test("auth proxy rejects paths outside its explicit allowlist", async () => {
   let called = false;
   globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
   try {
-    const response = await onRequest(context("/api/auth/verify-email"));
+    const response = await onRequest(context("/api/auth/not-allowed"));
     assert.equal(response.status, 404);
     assert.equal(called, false);
   } finally {
@@ -126,6 +126,27 @@ test("auth proxy returns a controlled 502 when the upstream is unavailable", asy
     assert.equal(response.status, 502);
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     assert.match((await response.json()).error, /dočasně nedostupná/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("auth proxy forwards the email verification and resend endpoints", async () => {
+  const forwardedPaths = [];
+  globalThis.fetch = async (request) => {
+    forwardedPaths.push(new URL(request.url).pathname);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  };
+  try {
+    for (const path of ["/api/auth/verify-email", "/api/auth/resend-verification"]) {
+      const response = await onRequest(context(path, { method: "POST" }));
+      assert.equal(response.status, 200);
+    }
+    assert.deepEqual(forwardedPaths, [
+      "/api/auth/verify-email",
+      "/api/auth/resend-verification",
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
   }
