@@ -76,3 +76,46 @@ test("provider failures are sanitized and never expose provider response bodies"
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("adapter enforces the byte limit while streaming without Content-Length", async () => {
+  let providerCalled = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not reach provider"); };
+  try {
+    const bytes = new Uint8Array(16385);
+    const req = new Request("https://email-delivery.internal/send", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.EMAIL_DELIVERY_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(bytes);
+          controller.close();
+        },
+      }),
+      duplex: "half",
+    });
+    assert.equal(req.headers.get("Content-Length"), null);
+    const response = await adapter.fetch(req, env);
+    assert.equal(response.status, 413);
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("adapter enforces the byte limit for multibyte UTF-8 input", async () => {
+  const req = new Request("https://email-delivery.internal/send", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.EMAIL_DELIVERY_TOKEN}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text: "€".repeat(6000) }),
+  });
+  const response = await adapter.fetch(req, env);
+  assert.equal(response.status, 413);
+});
