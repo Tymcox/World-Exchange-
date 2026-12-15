@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "workers/world-exchange-api.js"
+      - "verify-email.html"
       - "migrations/0005_email_verification.sql"
       - "tests/email-verification-runtime-contract.test.mjs"
       - "tests/email-verification-migration.test.mjs"
