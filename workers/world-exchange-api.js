@@ -94,6 +94,11 @@ async function rateLimit(request, env, identity) {
   return true;
 }
 
+async function rateLimitPair(request, env, scope, identity) {
+  if (!(await rateLimit(request, env, `${scope}:ip`))) return false;
+  return await rateLimit(request, env, `${scope}:${identity}`);
+}
+
 async function createSession(userId, env) {
   const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
   const token = base64url(tokenBytes);
@@ -184,7 +189,7 @@ async function handleVerifyEmail(request, env) {
   }
 
   const tokenHash = await sha256(token);
-  if (!(await rateLimit(request, env, `verify:${tokenHash}`))) {
+  if (!(await rateLimitPair(request, env, "verify", tokenHash))) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
@@ -219,7 +224,7 @@ async function handleResendVerification(request, env) {
   if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
-  if (!(await rateLimit(request, env, `resend:${email}`))) {
+  if (!(await rateLimitPair(request, env, "resend", email))) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
 
@@ -248,7 +253,7 @@ async function handleRegister(request, env) {
   if (password.length < 12 || password.length > 128) {
     return json({ error: "Heslo musí mít 12 až 128 znaků." }, 400);
   }
-  if (!(await rateLimit(request, env, email))) {
+  if (!(await rateLimitPair(request, env, "register", email))) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
@@ -290,7 +295,7 @@ async function handleLogin(request, env) {
     return json({ error: "Zkontrolujte přihlašovací údaje." }, 400);
   }
   const email = body.email.trim().toLowerCase();
-  if (!(await rateLimit(request, env, email))) {
+  if (!(await rateLimitPair(request, env, "login", email))) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
