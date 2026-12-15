@@ -28,6 +28,7 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 - Verification email delivery is behind the `EMAIL_DELIVERY` Worker service binding. The adapter sends a JSON POST to `https://email-delivery.internal/send` with `to`, `subject`, `text`, and `html`. The binding must be a trusted internal Worker adapter that performs actual provider delivery and must not log message bodies.
 - `APP_ORIGIN` must be a configured HTTPS origin. No email is sent when the origin or service binding is absent. Provider failures do not activate accounts; the user remains pending and can request a resend after the cooldown.
 - The Pages auth proxy allowlist includes the verification and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
+- The Worker independently caps request bodies for registration, login, verification, and resend at 16 KiB, enforcing the limit while streaming and returning HTTP 413 before JSON parsing or D1 access. The Pages proxy has its own independent streaming byte limit.
 
 ## Remaining delivery dependencies
 
