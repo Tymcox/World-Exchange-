@@ -7,6 +7,13 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   },
 });
 
+function safeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
 function validAddress(value) {
   return typeof value === "string"
     && value.length <= 254
@@ -23,6 +30,11 @@ export default {
   async fetch(request, env) {
     if (request.method !== "POST" || new URL(request.url).pathname !== "/send") {
       return json({ error: "Not found" }, 404);
+    }
+    const authorization = request.headers.get("Authorization") || "";
+    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!env.EMAIL_DELIVERY_TOKEN || !safeEqual(suppliedToken, env.EMAIL_DELIVERY_TOKEN)) {
+      return json({ error: "Unauthorized" }, 401);
     }
     if (!env.RESEND_API_KEY || !validSender(env.EMAIL_FROM)) {
       return json({ error: "Email delivery is not configured" }, 503);
