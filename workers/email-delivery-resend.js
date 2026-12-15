@@ -42,9 +42,28 @@ export default {
 
     let body;
     try {
-      const raw = await request.text();
-      if (raw.length > 16384) return json({ error: "Message too large" }, 413);
-      body = JSON.parse(raw);
+      const reader = request.body?.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > 16384) {
+            await reader.cancel();
+            return json({ error: "Message too large" }, 413);
+          }
+          chunks.push(value);
+        }
+      }
+      const rawBytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        rawBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes));
     } catch {
       return json({ error: "Invalid request" }, 400);
     }
