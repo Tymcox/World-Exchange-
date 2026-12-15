@@ -60,6 +60,23 @@ test("auth proxy rejects state-changing requests with no Origin header", async (
   }
 });
 
+test("auth proxy rejects a different port or scheme in the Origin header", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    for (const origin of ["http://woe.example", "https://woe.example:444"]) {
+      const response = await onRequest(context("/api/auth/logout", {
+        method: "POST",
+        origin,
+      }));
+      assert.equal(response.status, 403);
+    }
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("auth proxy rejects methods outside GET and POST", async () => {
   let called = false;
   globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
