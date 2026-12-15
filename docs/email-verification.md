@@ -11,7 +11,7 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 3. Tokens are single-use and expire after 24 hours. Reissuing a token invalidates prior unconsumed tokens for that user.
 4. Verify using a parameterized lookup by token hash and expiry. In one D1 batch/transaction, mark the token consumed and set `users.status = 'active'` plus `email_verified_at`. The update must be conditional so replayed, expired, or concurrently consumed tokens cannot activate an account.
 5. Pending users cannot log in. Return a consistent response that does not reveal whether an email address is registered. Rate-limit registration, verification requests, and token attempts by IP and normalized email/token bucket.
-6. Do not put raw tokens in logs, analytics, URLs outside the verification link, or database rows. Redact query strings from request logs.
+6. Do not put raw tokens in logs, analytics, query strings, referrer headers, or database rows. Carry the token in the URL fragment only, then clear it from browser history before submitting it in a POST body. Redact query strings from request logs.
 7. Verification links must use the configured canonical application origin, not an untrusted Host or Origin header. Use HTTPS.
 8. Add a resend path with generic responses and a cooldown. A mail-provider failure must not activate the account; allow safe retry without creating unlimited valid tokens.
 9. Keep verification and account activation separate from identity/KYC checks. Email confirmation alone must never authorize high-risk marketplace actions.
@@ -20,7 +20,7 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 ## Implementation added in the review branch
 
 - `POST /api/auth/verify-email` accepts the raw token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token and activate a pending account exactly once.
-- `verify-email.html` is the Czech/English/German confirmation page. It removes the token from the visible browser URL and submits it in a same-origin POST body.
+- `verify-email.html` is the Czech/English/German confirmation page. The verification token is carried in the URL fragment (not sent in the HTTP request), read by the browser, removed from browser history immediately, and submitted in a same-origin POST body. The page also sets a no-referrer policy.
 - `POST /api/auth/resend-verification` returns the same generic 202 response for existing, missing, and non-pending accounts. It uses separate per-IP and per-email rate-limit buckets plus a 60-second resend cooldown enforced atomically in the D1 batch, including when resend requests arrive simultaneously.
 - Registration now creates the pending user, profile, and audit record in one D1 batch, creates no session, and returns a generic 202 response. Registration and login each have per-IP and per-email throttles. Duplicate addresses do not receive a distinct response.
 - Login rejects every account whose status is not `active`.
