@@ -4,7 +4,9 @@ const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/register",
   "/api/auth/login",
   "/api/auth/logout",
-  "/api/auth/me"
+  "/api/auth/me",
+  "/api/auth/verify-email",
+  "/api/auth/resend-verification"
 ]);
 
 export async function onRequest({ request }) {
