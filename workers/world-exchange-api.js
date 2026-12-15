@@ -72,8 +72,7 @@ async function audit(env, actorId, action, entityType, entityId, metadata = {}) 
 
 function checkOrigin(request) {
   const origin = request.headers.get("Origin");
-  if (!origin) return true;
-  return origin === new URL(request.url).origin;
+  return Boolean(origin) && origin === new URL(request.url).origin;
 }
 
 async function rateLimit(request, env, identity) {
@@ -119,6 +118,122 @@ async function currentUser(request, env) {
   return row;
 }
 
+
+const VERIFICATION_TTL_SECONDS = 60 * 60 * 24;
+const VERIFICATION_RESEND_COOLDOWN_SECONDS = 60;
+
+function verificationOrigin(env) {
+  if (typeof env.APP_ORIGIN !== "string") return null;
+  try {
+    const url = new URL(env.APP_ORIGIN);
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+async function issueVerificationEmail(user, env) {
+  const origin = verificationOrigin(env);
+  if (!origin || !env.EMAIL_DELIVERY || typeof env.EMAIL_DELIVERY.fetch !== "function") return false;
+
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = await sha256(token);
+  const now = new Date();
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + VERIFICATION_TTL_SECONDS * 1000).toISOString();
+  const link = new URL("/verify-email", origin);
+  link.searchParams.set("token", token);
+
+  try {
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
+      ).bind(createdAt, user.id),
+      env.DB.prepare(
+        "INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+      ).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, createdAt),
+    ]);
+
+    const response = await env.EMAIL_DELIVERY.fetch(new Request("https://email-delivery.internal/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        to: user.email,
+        subject: "Ověření e-mailu | WORLD OF EXCHANGE",
+        text: `Dokončete ověření e-mailu otevřením tohoto odkazu: ${link.toString()}\nOdkaz platí 24 hodin a lze jej použít pouze jednou.`,
+        html: `<p>Dokončete ověření e-mailu kliknutím na odkaz:</p><p><a href="${link.toString()}">Ověřit e-mail</a></p><p>Odkaz platí 24 hodin a lze jej použít pouze jednou.</p>`,
+      }),
+    }));
+    return response.ok;
+  } catch {
+    // Never log provider errors here: they may echo the verification URL/token.
+    return false;
+  }
+}
+
+async function handleVerifyEmail(request, env) {
+  const body = await request.json().catch(() => null);
+  const token = typeof body?.token === "string" ? body.token : "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
+  }
+
+  const tokenHash = await sha256(token);
+  if (!(await rateLimit(request, env, `verify:${tokenHash}`))) {
+    return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
+  }
+
+  const now = new Date().toISOString();
+  const results = await env.DB.batch([
+    env.DB.prepare(
+      "UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')",
+    ).bind(now, tokenHash, now),
+    env.DB.prepare(
+      "UPDATE users SET status = 'active', email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)",
+    ).bind(now, tokenHash, now),
+  ]);
+
+  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[1]?.meta?.changes || 0) !== 1) {
+    return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
+  }
+
+  const user = await env.DB.prepare(
+    "SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) LIMIT 1",
+  ).bind(tokenHash, now).first();
+  if (user) await audit(env, user.id, "account.email_verified", "user", user.id);
+  return json({ ok: true, notice: "E-mail byl ověřen. Nyní se můžete přihlásit." });
+}
+
+async function handleResendVerification(request, env) {
+  const body = await request.json().catch(() => null);
+  if (typeof body?.email !== "string" || body.email.length > 254) {
+    return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
+  }
+
+  const email = body.email.trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
+  }
+  if (!(await rateLimit(request, env, `resend:${email}`))) {
+    return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
+  }
+
+  const user = await env.DB.prepare(
+    "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? AND status = 'pending' LIMIT 1",
+  ).bind(email).first();
+
+  if (user) {
+    const cooldown = new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000).toISOString();
+    const recent = await env.DB.prepare(
+      "SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ? LIMIT 1",
+    ).bind(user.id, cooldown).first();
+    if (!recent) await issueVerificationEmail(user, env);
+  }
+
+  return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
+}
+
 async function handleRegister(request, env) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
@@ -143,26 +258,32 @@ async function handleRegister(request, env) {
   const passwordHash = await derivePassword(password, salt, env.PASSWORD_PEPPER);
   const userId = crypto.randomUUID();
 
+  const createdAt = new Date().toISOString();
   try {
-    await env.DB.prepare(
-      "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
-    ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName).run();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
+      ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName),
+      env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)").bind(userId, displayName),
+      env.DB.prepare(
+        "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      ).bind(crypto.randomUUID(), userId, "account.created", "user", userId, JSON.stringify({ status: "pending" }), createdAt),
+    ]);
   } catch (error) {
     if (String(error).toLowerCase().includes("unique")) {
-      return json({ error: "Účet s tímto e-mailem už existuje." }, 409);
+      const existing = await env.DB.prepare(
+        "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? LIMIT 1",
+      ).bind(email).first();
+      if (existing?.status === "pending") await issueVerificationEmail(existing, env);
+      return json({ notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření." }, 202);
     }
     throw error;
   }
 
-  await env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)")
-    .bind(userId, displayName).run();
-  await audit(env, userId, "account.created", "user", userId, { status: "pending" });
-
-  const token = await createSession(userId, env);
+  await issueVerificationEmail({ id: userId, email }, env);
   return json({
-    user: { id: userId, email, displayName, status: "pending" },
-    notice: "Účet byl vytvořen. Před obchodováním bude nutné ověřit e-mail.",
-  }, 201, { "Set-Cookie": `woe_session=${token}; ${cookieOptions(SESSION_TTL_SECONDS)}` });
+    notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření.",
+  }, 202);
 }
 
 async function handleLogin(request, env) {
@@ -187,7 +308,7 @@ async function handleLogin(request, env) {
 
   if (body.password.length > 128) return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
-  if (!safeEqual(candidate, user.password_hash) || user.status === "suspended" || user.status === "closed") {
+  if (!safeEqual(candidate, user.password_hash) || user.status !== "active") {
     await audit(env, user.id, "auth.login_failed", "user", user.id);
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
@@ -361,6 +482,8 @@ export default {
       if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env);
       if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);
+      if (request.method === "POST" && path === "/api/auth/verify-email") return await handleVerifyEmail(request, env);
+      if (request.method === "POST" && path === "/api/auth/resend-verification") return await handleResendVerification(request, env);
       if (request.method === "GET" && path === "/api/auth/me") {
         const user = await currentUser(request, env);
         if (!user) return json({ user: null }, 200);
