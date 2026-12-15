@@ -278,7 +278,7 @@ test("simultaneous resend requests create and send only one outstanding token", 
     worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
   ]);
   assert.deepEqual(responses.map((response) => response.status), [202, 202]);
-  assert.equal(deliveries, 1);
+  assert.equal(deliveries, 1, JSON.stringify({ tokenCount: db.tokens.length, tokens: db.tokens, rateLimits: [...db.rateLimits.values()] }));
   assert.equal(db.tokens.length, 1);
   assert.equal(db.tokens.filter((item) => item.consumed_at === null).length, 1);
 });
