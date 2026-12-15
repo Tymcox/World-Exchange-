@@ -17,3 +17,9 @@ CREATE INDEX idx_email_verification_tokens_user
 
 CREATE INDEX idx_email_verification_tokens_expiry
   ON email_verification_tokens(expires_at);
+
+-- At most one outstanding token per account. Resend must consume/revoke
+-- the previous token before inserting a replacement.
+CREATE UNIQUE INDEX idx_email_verification_tokens_one_outstanding
+  ON email_verification_tokens(user_id)
+  WHERE consumed_at IS NULL;
