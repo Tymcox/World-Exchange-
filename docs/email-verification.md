@@ -28,3 +28,15 @@ The deployed test Worker creates accounts with `users.status = 'pending'`, but i
 ## Database migration
 
 `migrations/0005_email_verification.sql` adds `users.email_verified_at` and a token table containing only token hashes, expiry, consumption state, and ownership. It has not been applied to any database.
+
+## Live test-database compatibility check (2026-12-15)
+
+A read-only inspection of the configured world-exchange-test D1 database confirmed:
+- users.id exists and is the table's primary key, so the foreign-key target in this migration exists.
+- users.email_verified_at is not present yet.
+- email_verification_tokens and its outstanding-token index are not present yet.
+- The D1 migration ledger contains the initial schema, password-derivation, source metadata, auction-safety, and partner-commission migrations; none records this email-verification migration.
+
+**Repository reproducibility gap:** the current GitHub main tree does not contain the original 0001_initial_schema.sql or 0002_add_password_derivation_columns.sql files, even though the live D1 migration ledger records them as applied. The target database is compatible with the new foreign key, but a fresh database cannot be rebuilt from the repository's currently committed migration files alone. Recover and commit the missing historical migrations before treating the migration chain as reproducible or applying it in a new environment.
+
+This check was read-only. No schema or data was changed.
