@@ -17,11 +17,11 @@ function safeEqual(left, right) {
 function validAddress(value) {
   return typeof value === "string"
     && value.length <= 254
-    && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+    && /^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(value);
 }
 
 function validSender(value) {
-  if (typeof value !== "string" || value.length > 254 || /[\\r\\n]/.test(value)) return false;
+  if (typeof value !== "string" || value.length > 254 || /[\r\n]/.test(value)) return false;
   const match = value.match(/<([^<>]+)>$/);
   return validAddress(match ? match[1] : value);
 }
@@ -54,7 +54,7 @@ export default {
       || typeof body?.subject !== "string"
       || !body.subject.trim()
       || body.subject.length > 200
-      || /[\\r\\n]/.test(body.subject)
+      || /[\r\n]/.test(body.subject)
       || typeof body?.text !== "string"
       || body.text.length > 10000
       || typeof body?.html !== "string"
