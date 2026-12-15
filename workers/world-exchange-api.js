@@ -221,7 +221,7 @@ async function handleResendVerification(request, env) {
   }
 
   const email = body.email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
   if (!(await rateLimitPair(request, env, "resend", email))) {
