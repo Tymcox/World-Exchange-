@@ -256,3 +256,29 @@ test("concurrent redemption can activate an account only once", async () => {
   assert.deepEqual(statuses, [200, 400]);
   assert.equal(db.users.get(user.id).status, "active");
 });
+
+
+test("simultaneous resend requests create and send only one outstanding token", async () => {
+  const user = { id: "user-resend", email_normalized: "resend@example.com", status: "pending" };
+  const db = new FakeD1({ user });
+  let deliveries = 0;
+  const env = {
+    DB: db,
+    PASSWORD_PEPPER: pepper,
+    APP_ORIGIN: "https://woe.example",
+    EMAIL_DELIVERY: {
+      fetch: async () => {
+        deliveries += 1;
+        return new Response("accepted", { status: 202 });
+      },
+    },
+  };
+  const responses = await Promise.all([
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
+  ]);
+  assert.deepEqual(responses.map((response) => response.status), [202, 202]);
+  assert.equal(deliveries, 1);
+  assert.equal(db.tokens.length, 1);
+  assert.equal(db.tokens.filter((item) => item.consumed_at === null).length, 1);
+});
