@@ -231,3 +231,22 @@ test("legacy sessions cannot access the API while the account remains pending", 
   assert.deepEqual(await response.json(), { user: null });
   assert.equal(db.sessionTouchCount || 0, 0);
 });
+
+
+test("concurrent redemption can activate an account only once", async () => {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await tokenHash(token);
+  const user = { id: "user-concurrent", email_normalized: "race@example.com", status: "pending" };
+  const db = new FakeD1({
+    user,
+    token: { id: "token-race", user_id: user.id, token_hash: hash, expires_at: new Date(Date.now() + 60000).toISOString(), created_at: new Date().toISOString(), consumed_at: null },
+  });
+  const env = { DB: db, PASSWORD_PEPPER: pepper };
+  const results = await Promise.all([
+    worker.fetch(request("/api/auth/verify-email", { token }), env),
+    worker.fetch(request("/api/auth/verify-email", { token }), env),
+  ]);
+  const statuses = results.map((response) => response.status).sort();
+  assert.deepEqual(statuses, [200, 400]);
+  assert.equal(db.users.get(user.id).status, "active");
+});
