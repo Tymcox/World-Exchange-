@@ -6,6 +6,7 @@ on:
       - "migrations/0005_email_verification.sql"
       - "docs/email-verification.md"
       - "tests/email-verification-migration.test.mjs"
+      - "workers/world-exchange-api.js"
       - ".github/workflows/email-verification-ci.yml"
 
 permissions:
@@ -23,3 +24,16 @@ jobs:
           node-version: 22
       - name: Run email verification migration contract tests
         run: node --test tests/email-verification-migration.test.mjs
+
+  worker-syntax:
+    if: hashFiles('workers/world-exchange-api.js') != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate tracked Worker JavaScript syntax
+        run: node --check workers/world-exchange-api.js
