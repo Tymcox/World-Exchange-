@@ -33,7 +33,7 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 
 - Select and implement a transactional email provider behind the documented `EMAIL_DELIVERY` service-binding contract. No provider has been selected or configured.
 - Configure `APP_ORIGIN` and the service binding only after explicit confirmation of the correct Cloudflare account/profile.
-- Add meaningful mocked runtime tests for expired, unknown, replayed and concurrently redeemed tokens, pending login denial, provider failure, rate limits, and successful activation. Current tests are source-contract checks, not end-to-end integration tests.
+- Mocked Worker runtime tests now cover registration with provider failure, pending-login denial, legacy-session rejection, successful activation, replay, expired/unknown tokens, and rate limiting. These tests use a fake D1 implementation and do not replace a real Cloudflare D1 integration test. Concurrent redemption still needs a dedicated integration test.
 - Apply migration `0005_email_verification.sql` only after review, backup, and confirmation of the exact target D1 database.
 - Deploy only after CI passes and the provider adapter is verified in a non-production environment.
 
@@ -41,7 +41,9 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 
 `migrations/0005_email_verification.sql` adds `users.email_verified_at` and a token table containing only token hashes, expiry, consumption state, and ownership. It has not been applied to any database.
 
+The two historical migrations `0001_initial_schema.sql` and `0002_add_password_derivation_columns.sql` were recovered from the original `feature/auth-d1-foundation` history and restored to the root `migrations/` folder in PR #5. A clean-database replay has not yet been executed.
+
 
 ## Branch safety status
 
-The Worker and Pages proxy changes are committed to `work/email-verification-implementation` for review. No Cloudflare Worker deployment, Pages deployment, D1 write, migration application, email-provider configuration, or secret change has been performed.
+The Worker and verification-page changes are committed to `work/email-verification-implementation` for review. The Pages proxy allowlist change is in PR #4 and must be merged before the verification page can call the new routes through Pages. No Cloudflare Worker deployment, Pages deployment, D1 write, migration application, email-provider configuration, or secret change has been performed.
