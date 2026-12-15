@@ -92,6 +92,27 @@
       const status = document.getElementById("status");
       status.textContent = copy.pending;
 
+      resendForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        resendButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/resend-verification", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: resendEmail.value }),
+          });
+          if (!response.ok) throw new Error("resend_failed");
+          status.dataset.state = "success";
+          status.textContent = copy.resendSent;
+        } catch {
+          status.dataset.state = "error";
+          status.textContent = copy.unavailable;
+        } finally {
+          resendButton.disabled = false;
+        }
+      });
+
       const url = new URL(window.location.href);
       const token = url.hash.slice(1);
       window.history.replaceState(null, "", url.pathname);
@@ -126,26 +147,6 @@
           resendForm.dataset.visible = "true";
         });
 
-      resendForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        resendButton.disabled = true;
-        try {
-          const response = await fetch("/api/auth/resend-verification", {
-            method: "POST",
-            credentials: "same-origin",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: resendEmail.value }),
-          });
-          if (!response.ok) throw new Error("resend_failed");
-          status.dataset.state = "success";
-          status.textContent = copy.resendSent;
-        } catch {
-          status.dataset.state = "error";
-          status.textContent = copy.unavailable;
-        } finally {
-          resendButton.disabled = false;
-        }
-      });
     })();
   </script>
 </body>
