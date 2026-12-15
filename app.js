@@ -176,6 +176,7 @@ function setAuthMode(mode) {
   authSubmit.textContent = registering ? "Vytvořit účet" : "Přihlásit se";
   authNameWrap.hidden = !registering;
   document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
+  document.querySelector("#auth-password").minLength = registering ? 12 : 1;
   authHelp.textContent = registering
     ? "Heslo musí mít alespoň 12 znaků. Po registraci bude účet čekat na ověření."
     : "Použijte e-mail a heslo ke svému účtu.";
