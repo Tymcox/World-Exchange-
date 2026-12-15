@@ -148,7 +148,7 @@ async function issueVerificationEmail(user, env) {
   const now = new Date();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + VERIFICATION_TTL_SECONDS * 1000).toISOString();
-  const link = new URL("/verify-email", origin);
+  const link = new URL("/verify-email.html", origin);
   link.searchParams.set("token", token);
 
   try {
