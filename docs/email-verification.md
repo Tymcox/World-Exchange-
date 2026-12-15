@@ -28,3 +28,15 @@ The deployed test Worker creates accounts with `users.status = 'pending'`, but i
 ## Database migration
 
 `migrations/0005_email_verification.sql` adds `users.email_verified_at` and a token table containing only token hashes, expiry, consumption state, and ownership. It has not been applied to any database.
+
+## Live test-database compatibility check (2026-12-15)
+
+A read-only inspection of the configured world-exchange-test D1 database confirmed:
+- users.id exists and is the table's primary key, so the foreign-key target in this migration exists.
+- users.email_verified_at is not present yet.
+- email_verification_tokens and its outstanding-token index are not present yet.
+- The D1 migration ledger contains the initial schema, password-derivation, source metadata, auction-safety, and partner-commission migrations; none records this email-verification migration.
+
+**Recovery completed in the PR branch:** both historical files were found in the repository's earlier `feature/auth-d1-foundation` history under `worker/migrations/` and restored to the current root `migrations/` directory with their original SQL statements. The filenames now align with the D1 ledger: `0001_initial_schema.sql`, `0002_add_password_derivation_columns.sql`, `0002_source_metadata.sql`, `0003_auction_safety.sql`, and `0004_partner_commissions.sql`. This restores the missing source files, but a clean-database replay has not yet been executed; the original initial migration is additive (`CREATE TABLE IF NOT EXISTS`) because it was designed for a database that could already contain marketplace tables.
+
+This check was read-only. No schema or data was changed.
