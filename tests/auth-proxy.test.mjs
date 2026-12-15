@@ -45,6 +45,21 @@ test("auth proxy rejects cross-origin state-changing requests before forwarding"
   }
 });
 
+test("auth proxy rejects state-changing requests with no Origin header", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    const response = await onRequest(context("/api/auth/register", {
+      method: "POST",
+      origin: null,
+    }));
+    assert.equal(response.status, 403);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("auth proxy rejects methods outside GET and POST", async () => {
   let called = false;
   globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
