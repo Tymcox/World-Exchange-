@@ -151,3 +151,32 @@ test("auth proxy forwards the email verification and resend endpoints", async ()
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("auth proxy enforces the body limit when Content-Length is missing", async () => {
+  let called = false;
+  globalThis.fetch = async () => { called = true; throw new Error("must not fetch"); };
+  try {
+    const payload = new Uint8Array(16385);
+    const request = new Request("https://woe.example/api/auth/register", {
+      method: "POST",
+      headers: {
+        Origin: "https://woe.example",
+        "Content-Type": "application/octet-stream",
+      },
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(payload);
+          controller.close();
+        },
+      }),
+      duplex: "half",
+    });
+    assert.equal(request.headers.get("Content-Length"), null);
+    const response = await onRequest({ request });
+    assert.equal(response.status, 413);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
