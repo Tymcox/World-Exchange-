@@ -87,20 +87,26 @@ class FakeD1 {
         this.auditRows.push(v);
         results.push({ meta: { changes: 1 } });
       } else if (s.startsWith("UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ?")) {
+        const recent = this.tokens.some((item) => item.user_id === v[2] && item.created_at > v[3]);
         let changes = 0;
-        for (const item of this.tokens) {
-          if (item.user_id === v[1] && item.consumed_at === null) {
-            item.consumed_at = v[0];
-            changes += 1;
+        if (!recent) {
+          for (const item of this.tokens) {
+            if (item.user_id === v[1] && item.consumed_at === null) {
+              item.consumed_at = v[0];
+              changes += 1;
+            }
           }
         }
         results.push({ meta: { changes } });
       } else if (s.startsWith("INSERT INTO email_verification_tokens")) {
-        this.tokens.push({
-          id: v[0], user_id: v[1], token_hash: v[2],
-          expires_at: v[3], created_at: v[4], consumed_at: null,
-        });
-        results.push({ meta: { changes: 1 } });
+        const recent = s.includes("SELECT") && this.tokens.some((item) => item.user_id === v[5] && item.created_at > v[6]);
+        if (!recent) {
+          this.tokens.push({
+            id: v[0], user_id: v[1], token_hash: v[2],
+            expires_at: v[3], created_at: v[4], consumed_at: null,
+          });
+        }
+        results.push({ meta: { changes: recent ? 0 : 1 } });
       } else if (s.startsWith("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ?")) {
         const item = this.tokens.find((entry) =>
           entry.token_hash === v[1] &&
