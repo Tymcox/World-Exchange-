@@ -8,6 +8,7 @@ on:
       - "docs/email-verification.md"
       - "migrations/0005_email_verification.sql"
       - "tests/email-verification-runtime-contract.test.mjs"
+      - "tests/email-verification-worker.test.mjs"
       - "tests/email-verification-migration.test.mjs"
       - ".github/workflows/email-verification-implementation-ci.yml"
   push:
@@ -30,4 +31,4 @@ jobs:
       - name: Check Worker syntax
         run: node --check workers/world-exchange-api.js
       - name: Run migration and email verification contract tests
-        run: node --test tests/email-verification-migration.test.mjs tests/email-verification-runtime-contract.test.mjs
+        run: node --test tests/email-verification-migration.test.mjs tests/email-verification-runtime-contract.test.mjs tests/email-verification-worker.test.mjs
