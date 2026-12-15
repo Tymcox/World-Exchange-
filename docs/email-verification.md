@@ -2,7 +2,7 @@
 
 ## Current verified behavior
 
-The deployed test Worker creates accounts with `users.status = 'pending'`, but it also creates a seven-day session immediately. Its login route accepts a valid password for a pending account and creates another session. There is no email-verification route, verification timestamp, token table, or mail-provider binding in the inspected Worker source and D1 schema.
+The previously deployed test Worker created accounts with `users.status = 'pending'` and immediately created a seven-day session; it also allowed pending users to log in. The implementation in this branch changes that behavior in source control only. It has not been deployed and the D1 migration has not been applied.
 
 ## Security requirements
 
@@ -17,26 +17,33 @@ The deployed test Worker creates accounts with `users.status = 'pending'`, but i
 9. Keep verification and account activation separate from identity/KYC checks. Email confirmation alone must never authorize high-risk marketplace actions.
 10. Add tests for expired token, unknown token, replay, concurrent redemption, pending login denial, rate limiting, email-provider failure, and successful one-time activation.
 
-## Delivery dependencies
+## Implementation added in the review branch
 
-- Choose and configure a transactional email provider for the test environment.
-- Add its credential as a Cloudflare secret/binding only after explicit account/profile confirmation.
-- Keep provider calls behind a small adapter so local tests can mock delivery.
-- Implement and test the Worker changes in source control before any deployment.
+- `POST /api/auth/verify-email` accepts the raw token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token and activate a pending account exactly once.
+- `verify-email.html` is the Czech/English/German confirmation page. It removes the token from the visible browser URL and submits it in a same-origin POST body.
+- `POST /api/auth/resend-verification` returns the same generic 202 response for existing, missing, and non-pending accounts. It uses IP/email rate limiting and a 60-second resend cooldown.
+- Registration now creates the pending user, profile, and audit record in one D1 batch, creates no session, and returns a generic 202 response. Duplicate addresses do not receive a distinct response.
+- Login rejects every account whose status is not `active`.
+- Tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours. The 60-second cooldown is enforced inside the token-issuance helper, including duplicate-registration requests, so it cannot be bypassed through another route.
+- Verification email delivery is behind the `EMAIL_DELIVERY` Worker service binding. The adapter sends a JSON POST to `https://email-delivery.internal/send` with `to`, `subject`, `text`, and `html`. The binding must be a trusted internal Worker adapter that performs actual provider delivery and must not log message bodies.
+- `APP_ORIGIN` must be a configured HTTPS origin. No email is sent when the origin or service binding is absent. Provider failures do not activate accounts; the user remains pending and can request a resend after the cooldown.
+- The Pages auth proxy allowlist includes the verification and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
+
+## Remaining delivery dependencies
+
+- Select and implement a transactional email provider behind the documented `EMAIL_DELIVERY` service-binding contract. No provider has been selected or configured.
+- Configure `APP_ORIGIN` and the service binding only after explicit confirmation of the correct Cloudflare account/profile.
+- Mocked Worker runtime tests now cover registration with provider failure, pending-login denial, legacy-session rejection, successful activation, replay, expired/unknown tokens, and rate limiting. These tests use a fake D1 implementation and do not replace a real Cloudflare D1 integration test. Concurrent redemption still needs a dedicated integration test.
 - Apply migration `0005_email_verification.sql` only after review, backup, and confirmation of the exact target D1 database.
+- Deploy only after CI passes and the provider adapter is verified in a non-production environment.
 
 ## Database migration
 
 `migrations/0005_email_verification.sql` adds `users.email_verified_at` and a token table containing only token hashes, expiry, consumption state, and ownership. It has not been applied to any database.
 
-## Live test-database compatibility check (2026-12-15)
+The two historical migrations `0001_initial_schema.sql` and `0002_add_password_derivation_columns.sql` were recovered from the original `feature/auth-d1-foundation` history and restored to the root `migrations/` folder in PR #5. A clean-database replay has not yet been executed.
 
-A read-only inspection of the configured world-exchange-test D1 database confirmed:
-- users.id exists and is the table's primary key, so the foreign-key target in this migration exists.
-- users.email_verified_at is not present yet.
-- email_verification_tokens and its outstanding-token index are not present yet.
-- The D1 migration ledger contains the initial schema, password-derivation, source metadata, auction-safety, and partner-commission migrations; none records this email-verification migration.
 
-**Recovery completed in the PR branch:** both historical files were found in the repository's earlier `feature/auth-d1-foundation` history under `worker/migrations/` and restored to the current root `migrations/` directory with their original SQL statements. The filenames now align with the D1 ledger: `0001_initial_schema.sql`, `0002_add_password_derivation_columns.sql`, `0002_source_metadata.sql`, `0003_auction_safety.sql`, and `0004_partner_commissions.sql`. This restores the missing source files, but a clean-database replay has not yet been executed; the original initial migration is additive (`CREATE TABLE IF NOT EXISTS`) because it was designed for a database that could already contain marketplace tables.
+## Branch safety status
 
-This check was read-only. No schema or data was changed.
+The Worker and verification-page changes are committed to `work/email-verification-implementation` for review. The Pages proxy allowlist change is in PR #4 and must be merged before the verification page can call the new routes through Pages. No Cloudflare Worker deployment, Pages deployment, D1 write, migration application, email-provider configuration, or secret change has been performed.
