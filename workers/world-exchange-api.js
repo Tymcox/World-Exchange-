@@ -151,7 +151,7 @@ async function issueVerificationEmail(user, env) {
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + VERIFICATION_TTL_SECONDS * 1000).toISOString();
   const link = new URL("/verify-email.html", origin);
-  link.searchParams.set("token", token);
+  link.hash = token;
 
   try {
     const issuance = await env.DB.batch([
