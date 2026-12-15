@@ -57,6 +57,7 @@ test("adapter rejects malformed and oversized message fields", async () => {
   const badSubject = await adapter.fetch(request({ ...payload, subject: "hello\r\nBcc: victim@example.net" }), env);
   const large = await adapter.fetch(new Request("https://email-delivery.internal/send", {
     method: "POST",
+    headers: { Authorization: `Bearer ${env.EMAIL_DELIVERY_TOKEN}` },
     body: "x".repeat(17000),
   }), env);
   assert.equal(badRecipient.status, 400);
