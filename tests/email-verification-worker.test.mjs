@@ -344,3 +344,38 @@ test("parallel verification attempts cannot race past the identity-wide rate lim
   assert.equal(statuses.filter((status) => status === 400).length, 10);
   assert.equal(statuses.filter((status) => status === 429).length, 10);
 });
+
+
+test("successful activation stays successful when the secondary audit write fails", async () => {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await tokenHash(token);
+  const user = { id: "user-audit-failure", email_normalized: "audit@example.com", status: "pending" };
+  const db = new FakeD1({
+    user,
+    token: {
+      id: "token-audit-failure",
+      user_id: user.id,
+      token_hash: hash,
+      expires_at: new Date(Date.now() + 60000).toISOString(),
+      created_at: new Date().toISOString(),
+      consumed_at: null,
+    },
+  });
+  const originalPrepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    const statement = originalPrepare(sql);
+    if (sql.startsWith("INSERT INTO audit_logs")) {
+      statement.run = async () => { throw new Error("audit storage unavailable"); };
+    }
+    return statement;
+  };
+
+  const response = await worker.fetch(request("/api/auth/verify-email", { token }), {
+    DB: db,
+    PASSWORD_PEPPER: pepper,
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  assert.equal(db.users.get(user.id).status, "active");
+});
