@@ -50,7 +50,10 @@ test("Worker rejects missing or mismatched Origin on state-changing requests", (
 
 test("verification email points to a localized page that posts the token and removes it from browser history", () => {
   assert.match(worker, /new URL\("\/verify-email\.html", origin\)/);
+  assert.match(worker, /link\.hash = token/);
   assert.match(verificationPage, /fetch\("\/api\/auth\/verify-email"/);
+  assert.match(verificationPage, /url\.hash\.slice\(1\)/);
+  assert.match(verificationPage, /name="referrer" content="no-referrer"/);
   assert.match(verificationPage, /history\.replaceState/);
   assert.match(verificationPage, /startsWith\("de"\)/);
   assert.match(verificationPage, /startsWith\("en"\)/);
