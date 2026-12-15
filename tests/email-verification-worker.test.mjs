@@ -379,3 +379,33 @@ test("successful activation stays successful when the secondary audit write fail
   assert.equal((await response.json()).ok, true);
   assert.equal(db.users.get(user.id).status, "active");
 });
+
+
+test("auth Worker rejects oversized streamed bodies without Content-Length before touching D1", async () => {
+  let databaseTouched = false;
+  const env = {
+    PASSWORD_PEPPER: pepper,
+    DB: {
+      prepare() { databaseTouched = true; throw new Error("D1 must not be reached"); },
+      batch() { databaseTouched = true; throw new Error("D1 must not be reached"); },
+    },
+  };
+  const request = new Request("https://api.example/api/auth/register", {
+    method: "POST",
+    headers: {
+      Origin: "https://api.example",
+      "Content-Type": "application/json",
+    },
+    body: new ReadableStream({
+      start(controller) {
+        controller.enqueue(new Uint8Array(16385));
+        controller.close();
+      },
+    }),
+    duplex: "half",
+  });
+  assert.equal(request.headers.get("Content-Length"), null);
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 413);
+  assert.equal(databaseTouched, false);
+});
