@@ -112,7 +112,8 @@ async function currentUser(request, env) {
   const row = await env.DB.prepare(
     "SELECT u.id, u.email_normalized AS email, u.status, p.display_name, p.first_name, p.last_name, p.country_code, p.locale, s.id AS session_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
   ).bind(tokenHash, new Date().toISOString()).first();
-  if (!row) return null;
+  // Invalidate legacy sessions created before email verification was introduced.
+  if (!row || row.status !== "active") return null;
   await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
     .bind(new Date().toISOString(), row.session_id).run();
   return row;
