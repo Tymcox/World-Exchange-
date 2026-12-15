@@ -1,0 +1,28 @@
+name: WORLD OF EXCHANGE CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  static-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check i18n.js
+          node --check workers/sources-api.js
+          node --check workers/auction-core.js
+      - name: Run static contract tests
+        run: node --test tests/*.test.mjs
