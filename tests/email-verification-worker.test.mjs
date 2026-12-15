@@ -13,8 +13,15 @@ class FakeStatement {
     const s = this.sql;
     const v = this.values;
     if (s.includes("FROM sessions s JOIN users u")) return this.db.legacySessionUser || null;
-    if (s.includes("SELECT window_started_at, attempts FROM auth_rate_limits")) {
-      return this.db.rateLimits.get(v[0]) || null;
+    if (s.startsWith("INSERT INTO auth_rate_limits")) {
+      if (this.db.forceRateLimit) return this.db.forceRateLimit;
+      const current = this.db.rateLimits.get(v[0]);
+      const expired = !current || v[1] - current.window_started_at >= v[2];
+      const next = expired
+        ? { window_started_at: v[1], attempts: 1 }
+        : { window_started_at: current.window_started_at, attempts: current.attempts + 1 };
+      this.db.rateLimits.set(v[0], next);
+      return { attempts: next.attempts };
     }
     if (s.includes("SELECT id, email_normalized AS email, status FROM users WHERE email_normalized")) {
       const user = [...this.db.users.values()].find((item) => item.email_normalized === v[0]);
@@ -36,12 +43,7 @@ class FakeStatement {
   async run() {
     const s = this.sql;
     const v = this.values;
-    if (s.startsWith("INSERT INTO auth_rate_limits")) {
-      this.db.rateLimits.set(v[0], { window_started_at: v[1], attempts: 1 });
-    } else if (s.startsWith("UPDATE auth_rate_limits SET attempts")) {
-      const row = this.db.rateLimits.get(v[0]);
-      if (row) row.attempts += 1;
-    } else if (s.startsWith("INSERT INTO audit_logs")) {
+    if (s.startsWith("INSERT INTO audit_logs")) {
       this.db.auditRows.push(v);
     } else if (s.startsWith("UPDATE sessions SET last_seen_at")) {
       this.db.sessionTouchCount = (this.db.sessionTouchCount || 0) + 1;
@@ -63,7 +65,7 @@ class FakeD1 {
   }
   prepare(sql) {
     const statement = new FakeStatement(this, sql);
-    if (this.forceRateLimit && sql.includes("SELECT window_started_at, attempts FROM auth_rate_limits")) {
+    if (this.forceRateLimit && sql.startsWith("INSERT INTO auth_rate_limits")) {
       statement.first = async () => this.forceRateLimit;
     }
     return statement;
@@ -311,4 +313,24 @@ test("verification identity throttling applies across changing IP addresses", as
     body: JSON.stringify({ token }),
   }), env);
   assert.equal(blocked.status, 429);
+});
+
+test("parallel verification attempts cannot race past the identity-wide rate limit", async () => {
+  const db = new FakeD1();
+  const env = { DB: db, PASSWORD_PEPPER: pepper };
+  const token = "B".repeat(43);
+  const responses = await Promise.all(Array.from({ length: 20 }, (_, index) =>
+    worker.fetch(new Request("https://api.example/api/auth/verify-email", {
+      method: "POST",
+      headers: {
+        Origin: "https://api.example",
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": `203.0.113.${index + 1}`,
+      },
+      body: JSON.stringify({ token }),
+    }), env)
+  ));
+  const statuses = responses.map((response) => response.status);
+  assert.equal(statuses.filter((status) => status === 400).length, 10);
+  assert.equal(statuses.filter((status) => status === 429).length, 10);
 });
