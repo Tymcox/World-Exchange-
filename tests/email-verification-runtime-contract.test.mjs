@@ -32,11 +32,10 @@ test("verification tokens are cryptographically random, hashed, expiring, and si
 test("verification and resend routes are wired and rate limited", () => {
   assert.match(worker, /path === "\/api\/auth\/verify-email"/);
   assert.match(worker, /path === "\/api\/auth\/resend-verification"/);
-  assert.match(worker, /rateLimit\(request, env, `verify:/);
-  assert.match(worker, /rateLimit\(request, env, `resend:/);
+  assert.match(worker, /rateLimitPair\(request, env, "verify"/);
+  assert.match(worker, /rateLimitPair\(request, env, "resend"/);
   assert.match(worker, /VERIFICATION_RESEND_COOLDOWN_SECONDS = 60/);
 });
-
 test("verification mail uses only a configured HTTPS origin and a provider service binding", () => {
   assert.match(worker, /url\.protocol !== "https:"/);
   assert.match(worker, /env\.APP_ORIGIN/);
