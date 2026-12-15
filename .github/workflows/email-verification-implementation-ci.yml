@@ -5,6 +5,7 @@ on:
     paths:
       - "workers/world-exchange-api.js"
       - "workers/email-delivery-resend.js"
+      - "wrangler.email-delivery.toml"
       - "tests/email-delivery-resend.test.mjs"
       - "verify-email.html"
       - "docs/email-verification.md"
