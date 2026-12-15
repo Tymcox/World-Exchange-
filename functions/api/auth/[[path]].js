@@ -25,9 +25,10 @@ export async function onRequest({ request }) {
     });
   }
 
-  // Reject cross-site state-changing requests before forwarding them.
+  // This proxy is browser-facing. Require an exact same-origin marker for
+  // every state-changing request, including requests with no Origin header.
   const incomingOrigin = request.headers.get("Origin");
-  if (request.method === "POST" && incomingOrigin && incomingOrigin !== incomingUrl.origin) {
+  if (request.method === "POST" && incomingOrigin !== incomingUrl.origin) {
     return new Response(JSON.stringify({ error: "Požadavek z nedůvěryhodného původu byl odmítnut." }), {
       status: 403,
       headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
