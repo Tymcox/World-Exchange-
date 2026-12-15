@@ -20,10 +20,11 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 ## Implementation added in the review branch
 
 - `POST /api/auth/verify-email` accepts the raw token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token and activate a pending account exactly once.
+- `verify-email.html` is the Czech/English/German confirmation page. It removes the token from the visible browser URL and submits it in a same-origin POST body.
 - `POST /api/auth/resend-verification` returns the same generic 202 response for existing, missing, and non-pending accounts. It uses IP/email rate limiting and a 60-second resend cooldown.
 - Registration now creates the pending user, profile, and audit record in one D1 batch, creates no session, and returns a generic 202 response. Duplicate addresses do not receive a distinct response.
 - Login rejects every account whose status is not `active`.
-- Tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours.
+- Tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours. The 60-second cooldown is enforced inside the token-issuance helper, including duplicate-registration requests, so it cannot be bypassed through another route.
 - Verification email delivery is behind the `EMAIL_DELIVERY` Worker service binding. The adapter sends a JSON POST to `https://email-delivery.internal/send` with `to`, `subject`, `text`, and `html`. The binding must be a trusted internal Worker adapter that performs actual provider delivery and must not log message bodies.
 - `APP_ORIGIN` must be a configured HTTPS origin. No email is sent when the origin or service binding is absent. Provider failures do not activate accounts; the user remains pending and can request a resend after the cooldown.
 - The Pages auth proxy allowlist includes the verification and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
