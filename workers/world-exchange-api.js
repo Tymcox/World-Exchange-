@@ -139,10 +139,6 @@ async function issueVerificationEmail(user, env) {
   if (!origin || !env.EMAIL_DELIVERY || typeof env.EMAIL_DELIVERY.fetch !== "function") return false;
 
   const cooldown = new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000).toISOString();
-  const recent = await env.DB.prepare(
-    "SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ? LIMIT 1",
-  ).bind(user.id, cooldown).first();
-  if (recent) return false;
 
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(token);
@@ -153,14 +149,15 @@ async function issueVerificationEmail(user, env) {
   link.searchParams.set("token", token);
 
   try {
-    await env.DB.batch([
+    const issuance = await env.DB.batch([
       env.DB.prepare(
-        "UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
-      ).bind(createdAt, user.id),
+        "UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL AND NOT EXISTS (SELECT 1 FROM email_verification_tokens WHERE user_id = ? AND created_at > ?)",
+      ).bind(createdAt, user.id, user.id, cooldown),
       env.DB.prepare(
-        "INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
-      ).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, createdAt),
+        "INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, created_at) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM email_verification_tokens WHERE user_id = ? AND created_at > ?)",
+      ).bind(crypto.randomUUID(), user.id, tokenHash, expiresAt, createdAt, user.id, cooldown),
     ]);
+    if (Number(issuance?.[1]?.meta?.changes || 0) !== 1) return false;
 
     const response = await env.EMAIL_DELIVERY.fetch(new Request("https://email-delivery.internal/send", {
       method: "POST",
@@ -230,13 +227,7 @@ async function handleResendVerification(request, env) {
     "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? AND status = 'pending' LIMIT 1",
   ).bind(email).first();
 
-  if (user) {
-    const cooldown = new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000).toISOString();
-    const recent = await env.DB.prepare(
-      "SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ? LIMIT 1",
-    ).bind(user.id, cooldown).first();
-    if (!recent) await issueVerificationEmail(user, env);
-  }
+  if (user) await issueVerificationEmail(user, env);
 
   return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
 }
