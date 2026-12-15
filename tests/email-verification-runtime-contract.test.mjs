@@ -58,3 +58,11 @@ test("verification email points to a localized page that posts the token and rem
   assert.match(verificationPage, /startsWith\("de"\)/);
   assert.match(verificationPage, /startsWith\("en"\)/);
 });
+
+test("resend form remains functional when the verification link is missing or malformed", () => {
+  const resendHandler = verificationPage.indexOf('resendForm.addEventListener("submit"');
+  const invalidTokenGuard = verificationPage.indexOf('if (!/^[A-Za-z0-9_-]{43}$/.test(token))');
+  assert.notEqual(resendHandler, -1, "resend form handler must exist");
+  assert.notEqual(invalidTokenGuard, -1, "invalid-token guard must exist");
+  assert.ok(resendHandler < invalidTokenGuard, "resend handler must be registered before the invalid-token early return");
+});
