@@ -12,6 +12,7 @@ class FakeStatement {
   async first() {
     const s = this.sql;
     const v = this.values;
+    if (s.includes("FROM sessions s JOIN users u")) return this.db.legacySessionUser || null;
     if (s.includes("SELECT window_started_at, attempts FROM auth_rate_limits")) {
       return this.db.rateLimits.get(v[0]) || null;
     }
@@ -42,6 +43,8 @@ class FakeStatement {
       if (row) row.attempts += 1;
     } else if (s.startsWith("INSERT INTO audit_logs")) {
       this.db.auditRows.push(v);
+    } else if (s.startsWith("UPDATE sessions SET last_seen_at")) {
+      this.db.sessionTouchCount = (this.db.sessionTouchCount || 0) + 1;
     } else if (s.startsWith("DELETE FROM sessions")) {
       this.db.sessions = this.db.sessions.filter((item) => item.token_hash !== v[0]);
     }
@@ -211,4 +214,20 @@ test("rate limits verification attempts before token redemption", async () => {
   const db = new FakeD1({ rateLimitRow: { window_started_at: Math.floor(Date.now() / 1000), attempts: 10 } });
   const response = await worker.fetch(request("/api/auth/verify-email", { token }), { DB: db, PASSWORD_PEPPER: pepper });
   assert.equal(response.status, 429);
+});
+
+
+test("legacy sessions cannot access the API while the account remains pending", async () => {
+  const sessionToken = "legacy-session-token";
+  const db = new FakeD1();
+  db.legacySessionUser = {
+    id: "legacy-user", email: "legacy@example.com", status: "pending",
+    session_id: "legacy-session",
+  };
+  const response = await worker.fetch(new Request("https://api.example/api/auth/me", {
+    headers: { Cookie: `woe_session=${sessionToken}` },
+  }), { DB: db, PASSWORD_PEPPER: pepper });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { user: null });
+  assert.equal(db.sessionTouchCount || 0, 0);
 });
