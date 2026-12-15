@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../workers/world-exchange-api.js", import.meta.url), "utf8");
+const verificationPage = await readFile(new URL("../verify-email.html", import.meta.url), "utf8");
 
 test("registration creates a pending account without an authenticated session", () => {
   const start = worker.indexOf("async function handleRegister");
@@ -45,4 +46,13 @@ test("verification mail uses only a configured HTTPS origin and a provider servi
 
 test("Worker rejects missing or mismatched Origin on state-changing requests", () => {
   assert.match(worker, /return Boolean\(origin\) && origin === new URL\(request\.url\)\.origin/);
+});
+
+
+test("verification email points to a localized page that posts the token and removes it from browser history", () => {
+  assert.match(worker, /new URL\("\/verify-email\.html", origin\)/);
+  assert.match(verificationPage, /fetch\("\/api\/auth\/verify-email"/);
+  assert.match(verificationPage, /history\.replaceState/);
+  assert.match(verificationPage, /startsWith\("de"\)/);
+  assert.match(verificationPage, /startsWith\("en"\)/);
 });
