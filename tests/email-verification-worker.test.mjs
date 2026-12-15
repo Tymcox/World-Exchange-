@@ -265,6 +265,7 @@ test("simultaneous resend requests create and send only one outstanding token", 
   const env = {
     DB: db,
     PASSWORD_PEPPER: pepper,
+    EMAIL_DELIVERY_TOKEN: "test-internal-token",
     APP_ORIGIN: "https://woe.example",
     EMAIL_DELIVERY: {
       fetch: async () => {
