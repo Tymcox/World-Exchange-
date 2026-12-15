@@ -5,6 +5,7 @@ import adapter from "../workers/email-delivery-resend.js";
 const env = {
   RESEND_API_KEY: "re_test_key",
   EMAIL_FROM: "WORLD OF EXCHANGE <verify@example.com>",
+  EMAIL_DELIVERY_TOKEN: "internal-test-token-with-sufficient-length",
 };
 const payload = {
   to: "customer@example.net",
@@ -14,7 +15,7 @@ const payload = {
 };
 const request = (body = payload, path = "/send", method = "POST") => new Request(
   `https://email-delivery.internal${path}`,
-  { method, headers: { "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify(body) : undefined },
+  { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.EMAIL_DELIVERY_TOKEN}` }, body: method === "POST" ? JSON.stringify(body) : undefined },
 );
 
 test("Resend adapter forwards a constrained transactional message", async () => {
@@ -43,9 +44,11 @@ test("adapter rejects requests outside its internal send route", async () => {
 });
 
 test("adapter refuses to send without provider credentials or a valid sender", async () => {
-  const noKey = await adapter.fetch(request(), { EMAIL_FROM: env.EMAIL_FROM });
-  const noSender = await adapter.fetch(request(), { RESEND_API_KEY: env.RESEND_API_KEY, EMAIL_FROM: "bad sender" });
+  const noKey = await adapter.fetch(request(), { EMAIL_DELIVERY_TOKEN: env.EMAIL_DELIVERY_TOKEN, EMAIL_FROM: env.EMAIL_FROM });
+  const noInternalAuth = await adapter.fetch(new Request("https://email-delivery.internal/send", { method: "POST", body: JSON.stringify(payload) }), env);
+  const noSender = await adapter.fetch(request(), { RESEND_API_KEY: env.RESEND_API_KEY, EMAIL_DELIVERY_TOKEN: env.EMAIL_DELIVERY_TOKEN, EMAIL_FROM: "bad sender" });
   assert.equal(noKey.status, 503);
+  assert.equal(noInternalAuth.status, 401);
   assert.equal(noSender.status, 503);
 });
 
