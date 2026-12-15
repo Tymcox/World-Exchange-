@@ -17,6 +17,11 @@
     #status[data-state="success"] { color: #9af0c1; background: #123226; }
     #status[data-state="error"] { color: #ffc0bd; background: #3a2024; }
     a { display: inline-block; margin-top: 22px; color: #9cc8ff; font-weight: 700; }
+    form { display: none; margin-top: 20px; }
+    form[data-visible="true"] { display: grid; gap: 10px; }
+    input, button { width: 100%; padding: 13px 14px; border-radius: 10px; font: inherit; }
+    input { border: 1px solid #43536a; background: #0b121d; color: #eef3fb; }
+    button { border: 0; background: #79b4ff; color: #07111f; font-weight: 800; cursor: pointer; }
     .small { margin-top: 24px; font-size: 12px; color: #8190a4; }
   </style>
 </head>
@@ -26,6 +31,11 @@
     <h1 id="heading">Ověření e-mailu</h1>
     <p id="intro">Ověřujeme bezpečnostní odkaz. Chvíli strpení.</p>
     <div id="status" role="status" aria-live="polite">Probíhá ověření…</div>
+    <form id="resendForm">
+      <label id="resendLabel" for="resendEmail">Poslat nový ověřovací e-mail</label>
+      <input id="resendEmail" type="email" autocomplete="email" required placeholder="Váš e-mail">
+      <button id="resendButton" type="submit">Odeslat znovu</button>
+    </form>
     <a id="login" href="/">Pokračovat na hlavní stránku</a>
     <p class="small">Pokud odkaz vypršel, požádejte na přihlašovací stránce o nové zaslání ověřovacího e-mailu.</p>
   </main>
@@ -43,6 +53,7 @@
           failure: "Odkaz není platný, již byl použit nebo vypršel. Požádejte o nový.",
           unavailable: "Ověření se nyní nepodařilo. Zkuste to prosím později.",
           login: "Pokračovat na hlavní stránku",
+          resendLabel: "Poslat nový ověřovací e-mail", resendPlaceholder: "Váš e-mail", resendButton: "Odeslat znovu", resendSent: "Pokud účet vyžaduje ověření, pošleme další instrukce.",
         },
         en: {
           heading: "Verify your email",
@@ -52,6 +63,7 @@
           failure: "This link is invalid, already used, or expired. Request a new one.",
           unavailable: "Verification is temporarily unavailable. Please try again later.",
           login: "Continue to the home page",
+          resendLabel: "Send another verification email", resendPlaceholder: "Your email address", resendButton: "Send again", resendSent: "If the account needs verification, further instructions will be sent.",
         },
         de: {
           heading: "E-Mail bestätigen",
@@ -61,6 +73,7 @@
           failure: "Der Link ist ungültig, wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.",
           unavailable: "Die Bestätigung ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
           login: "Zur Startseite",
+          resendLabel: "Neue Bestätigungs-E-Mail senden", resendPlaceholder: "Ihre E-Mail-Adresse", resendButton: "Erneut senden", resendSent: "Falls das Konto bestätigt werden muss, senden wir weitere Anweisungen.",
         },
       }[language];
 
@@ -68,6 +81,13 @@
       document.getElementById("heading").textContent = copy.heading;
       document.getElementById("intro").textContent = copy.intro;
       document.getElementById("login").textContent = copy.login;
+      const resendForm = document.getElementById("resendForm");
+      const resendEmail = document.getElementById("resendEmail");
+      const resendLabel = document.getElementById("resendLabel");
+      const resendButton = document.getElementById("resendButton");
+      resendLabel.textContent = copy.resendLabel;
+      resendEmail.placeholder = copy.resendPlaceholder;
+      resendButton.textContent = copy.resendButton;
       const status = document.getElementById("status");
       status.textContent = copy.pending;
 
@@ -78,6 +98,7 @@
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         status.dataset.state = "error";
         status.textContent = copy.failure;
+        resendForm.dataset.visible = "true";
         return;
       }
 
@@ -89,14 +110,41 @@
       })
         .then(async (response) => {
           const result = await response.json().catch(() => ({}));
-          if (!response.ok || result.ok !== true) throw new Error("verification_failed");
+          if (!response.ok || result.ok !== true) {
+            status.dataset.state = "error";
+            status.textContent = response.status >= 500 ? copy.unavailable : copy.failure;
+            resendForm.dataset.visible = "true";
+            return;
+          }
           status.dataset.state = "success";
           status.textContent = copy.success;
         })
         .catch(() => {
           status.dataset.state = "error";
-          status.textContent = copy.failure;
+          status.textContent = copy.unavailable;
+          resendForm.dataset.visible = "true";
         });
+
+      resendForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        resendButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/resend-verification", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: resendEmail.value }),
+          });
+          if (!response.ok) throw new Error("resend_failed");
+          status.dataset.state = "success";
+          status.textContent = copy.resendSent;
+        } catch {
+          status.dataset.state = "error";
+          status.textContent = copy.unavailable;
+        } finally {
+          resendButton.disabled = false;
+        }
+      });
     })();
   </script>
 </body>
