@@ -186,8 +186,50 @@ async function issueVerificationEmail(user, env) {
   }
 }
 
+async function readAuthJson(request) {
+  const reader = request.body?.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  if (reader) {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > 16384) {
+        await reader.cancel();
+        const error = new Error("request_body_too_large");
+        error.code = "REQUEST_BODY_TOO_LARGE";
+        throw error;
+      }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+async function parseAuthBody(request) {
+  try {
+    return { body: await readAuthJson(request), tooLarge: false };
+  } catch (error) {
+    if (error?.code === "REQUEST_BODY_TOO_LARGE") return { body: null, tooLarge: true };
+    return { body: null, tooLarge: false };
+  }
+}
+
 async function handleVerifyEmail(request, env) {
-  const body = await request.json().catch(() => null);
+  const parsed = await parseAuthBody(request);
+  if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
+  const body = parsed.body;
   const token = typeof body?.token === "string" ? body.token : "";
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
     return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
@@ -228,7 +270,9 @@ async function handleVerifyEmail(request, env) {
 }
 
 async function handleResendVerification(request, env) {
-  const body = await request.json().catch(() => null);
+  const parsed = await parseAuthBody(request);
+  if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
+  const body = parsed.body;
   if (typeof body?.email !== "string" || body.email.length > 254) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
@@ -251,7 +295,9 @@ async function handleResendVerification(request, env) {
 }
 
 async function handleRegister(request, env) {
-  const body = await request.json().catch(() => null);
+  const parsed = await parseAuthBody(request);
+  if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
+  const body = parsed.body;
   if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
     return json({ error: "Vyplňte e-mail a heslo." }, 400);
   }
@@ -303,7 +349,9 @@ async function handleRegister(request, env) {
 }
 
 async function handleLogin(request, env) {
-  const body = await request.json().catch(() => null);
+  const parsed = await parseAuthBody(request);
+  if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
+  const body = parsed.body;
   if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
     return json({ error: "Zkontrolujte přihlašovací údaje." }, 400);
   }
