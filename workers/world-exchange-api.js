@@ -141,7 +141,7 @@ function verificationOrigin(env) {
 
 async function issueVerificationEmail(user, env) {
   const origin = verificationOrigin(env);
-  if (!origin || !env.EMAIL_DELIVERY || typeof env.EMAIL_DELIVERY.fetch !== "function") return false;
+  if (!origin || !env.EMAIL_DELIVERY_TOKEN || !env.EMAIL_DELIVERY || typeof env.EMAIL_DELIVERY.fetch !== "function") return false;
 
   const cooldown = new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000).toISOString();
 
