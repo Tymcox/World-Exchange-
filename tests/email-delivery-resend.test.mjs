@@ -54,7 +54,7 @@ test("adapter refuses to send without provider credentials or a valid sender", a
 
 test("adapter rejects malformed and oversized message fields", async () => {
   const badRecipient = await adapter.fetch(request({ ...payload, to: "not-an-email" }), env);
-  const badSubject = await adapter.fetch(request({ ...payload, subject: "hello\\r\\nBcc: victim@example.net" }), env);
+  const badSubject = await adapter.fetch(request({ ...payload, subject: "hello\r\nBcc: victim@example.net" }), env);
   const large = await adapter.fetch(new Request("https://email-delivery.internal/send", {
     method: "POST",
     body: "x".repeat(17000),
