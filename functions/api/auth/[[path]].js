@@ -49,7 +49,16 @@ export async function onRequest({ request }) {
     headers,
     redirect: "manual"
   };
-  if (request.method !== "GET") init.body = request.body;
+  if (request.method !== "GET") {
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (contentLength > 16384) {
+      return new Response(JSON.stringify({ error: "Požadavek je příliš velký." }), {
+        status: 413,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+    init.body = await request.arrayBuffer();
+  }
 
   try {
     const upstreamResponse = await fetch(new Request(upstreamUrl, init));
