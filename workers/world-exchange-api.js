@@ -75,28 +75,37 @@ function checkOrigin(request) {
   return Boolean(origin) && origin === new URL(request.url).origin;
 }
 
-async function rateLimit(request, env, identity) {
-  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const key = await sha256(`${env.PASSWORD_PEPPER}:${ip}:${identity}`);
+async function incrementRateLimit(env, bucketKey) {
   const now = Math.floor(Date.now() / 1000);
   const row = await env.DB.prepare("SELECT window_started_at, attempts FROM auth_rate_limits WHERE bucket_key = ?")
-    .bind(key).first();
+    .bind(bucketKey).first();
 
   if (!row || now - row.window_started_at >= RATE_WINDOW_SECONDS) {
     await env.DB.prepare(
       "INSERT INTO auth_rate_limits (bucket_key, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1",
-    ).bind(key, now).run();
+    ).bind(bucketKey, now).run();
     return true;
   }
 
   if (row.attempts >= RATE_MAX_ATTEMPTS) return false;
-  await env.DB.prepare("UPDATE auth_rate_limits SET attempts = attempts + 1 WHERE bucket_key = ?").bind(key).run();
+  await env.DB.prepare("UPDATE auth_rate_limits SET attempts = attempts + 1 WHERE bucket_key = ?").bind(bucketKey).run();
   return true;
+}
+
+async function rateLimit(request, env, identity) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const key = await sha256(`${env.PASSWORD_PEPPER}:ip:${ip}:${identity}`);
+  return await incrementRateLimit(env, key);
+}
+
+async function rateLimitIdentity(env, identity) {
+  const key = await sha256(`${env.PASSWORD_PEPPER}:identity:${identity}`);
+  return await incrementRateLimit(env, key);
 }
 
 async function rateLimitPair(request, env, scope, identity) {
   if (!(await rateLimit(request, env, `${scope}:ip`))) return false;
-  return await rateLimit(request, env, `${scope}:${identity}`);
+  return await rateLimitIdentity(env, `${scope}:${identity}`);
 }
 
 async function createSession(userId, env) {
