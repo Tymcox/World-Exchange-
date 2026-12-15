@@ -219,7 +219,17 @@ test("expired and unknown verification tokens are rejected", async () => {
 
 test("rate limits verification attempts before token redemption", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
-  const db = new FakeD1({ rateLimitRow: { window_started_at: Math.floor(Date.now() / 1000), attempts: 10 } });
+  const hash = await tokenHash(token);
+  const db = new FakeD1();
+  const now = Math.floor(Date.now() / 1000);
+  const ipKey = base64url(new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(`${pepper}:ip:unknown:verify:ip`)
+  )));
+  const identityKey = base64url(new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(`${pepper}:identity:verify:${hash}`)
+  )));
+  db.rateLimits.set(ipKey, { window_started_at: now, attempts: 10 });
+  db.rateLimits.set(identityKey, { window_started_at: now, attempts: 10 });
   const response = await worker.fetch(request("/api/auth/verify-email", { token }), { DB: db, PASSWORD_PEPPER: pepper });
   assert.equal(response.status, 429);
 });
