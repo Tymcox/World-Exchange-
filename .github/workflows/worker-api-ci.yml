@@ -1,0 +1,23 @@
+name: WORLD OF EXCHANGE Worker API CI
+
+on:
+  pull_request:
+    paths:
+      - "workers/world-exchange-api.js"
+      - ".github/workflows/worker-api-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Worker JavaScript syntax
+        run: node --check workers/world-exchange-api.js
