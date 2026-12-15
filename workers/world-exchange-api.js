@@ -215,7 +215,15 @@ async function handleVerifyEmail(request, env) {
   const user = await env.DB.prepare(
     "SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) LIMIT 1",
   ).bind(tokenHash, now).first();
-  if (user) await audit(env, user.id, "account.email_verified", "user", user.id);
+  if (user) {
+    try {
+      await audit(env, user.id, "account.email_verified", "user", user.id);
+    } catch {
+      // Activation is already committed. Do not report verification failure
+      // merely because the secondary audit write is temporarily unavailable.
+      console.error("WOE verification audit write failed");
+    }
+  }
   return json({ ok: true, notice: "E-mail byl ověřen. Nyní se můžete přihlásit." });
 }
 
