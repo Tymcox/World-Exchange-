@@ -137,6 +137,12 @@ async function issueVerificationEmail(user, env) {
   const origin = verificationOrigin(env);
   if (!origin || !env.EMAIL_DELIVERY || typeof env.EMAIL_DELIVERY.fetch !== "function") return false;
 
+  const cooldown = new Date(Date.now() - VERIFICATION_RESEND_COOLDOWN_SECONDS * 1000).toISOString();
+  const recent = await env.DB.prepare(
+    "SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ? LIMIT 1",
+  ).bind(user.id, cooldown).first();
+  if (recent) return false;
+
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(token);
   const now = new Date();
