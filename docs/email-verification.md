@@ -31,8 +31,11 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 
 ## Remaining delivery dependencies
 
-- Select and implement a transactional email provider behind the documented `EMAIL_DELIVERY` service-binding contract. No provider has been selected or configured.
-- Configure `APP_ORIGIN` and the service binding only after explicit confirmation of the correct Cloudflare account/profile.
+- The Resend adapter is implemented in `workers/email-delivery-resend.js`. It validates recipient/sender/message fields, uses the Resend REST API, sanitizes provider errors, and requires a shared secret for internal service-binding calls.
+- Resend currently advertises a free allowance of 3,000 transactional emails/month with a 100/day cap. A verified sending domain and DNS authentication records are required. The free quota is sufficient for an initial low-volume verification flow, but not a promise of production deliverability.
+- Before deployment, configure the API Worker with `APP_ORIGIN`, the `EMAIL_DELIVERY` service binding, and an `EMAIL_DELIVERY_TOKEN` secret. Configure the isolated adapter Worker with the same `EMAIL_DELIVERY_TOKEN`, a `RESEND_API_KEY` secret, and an `EMAIL_FROM` address on the verified domain. Keep the adapter Worker without a public route or workers.dev endpoint.
+- Verify the sending domain in Resend and publish the exact SPF/DKIM records Resend provides. Do not invent DNS records.
+- Cloudflare account/profile selection is still unconfirmed. No account settings, service bindings, variables, or secrets have been changed.
 - Mocked Worker runtime tests now cover registration with provider failure, pending-login denial, legacy-session rejection, successful activation, replay, expired/unknown tokens, and rate limiting. These tests use a fake D1 implementation and do not replace a real Cloudflare D1 integration test. Concurrent redemption still needs a dedicated integration test.
 - Apply migration `0005_email_verification.sql` only after review, backup, and confirmation of the exact target D1 database.
 - Deploy only after CI passes and the provider adapter is verified in a non-production environment.
@@ -46,4 +49,4 @@ The two historical migrations `0001_initial_schema.sql` and `0002_add_password_d
 
 ## Branch safety status
 
-The Worker and verification-page changes are committed to `work/email-verification-implementation` for review. The Pages proxy allowlist change is in PR #4 and must be merged before the verification page can call the new routes through Pages. No Cloudflare Worker deployment, Pages deployment, D1 write, migration application, email-provider configuration, or secret change has been performed.
+The Worker, Resend adapter, tests, and verification-page changes are committed to `work/email-verification-implementation-v3` for review. The Pages proxy allowlist change is in PR #4 and must be merged before the verification page can call the new routes through Pages. No Cloudflare Worker deployment, Pages deployment, D1 write, migration application, email-provider configuration, or secret change has been performed.
