@@ -74,7 +74,7 @@
       "Chci se stát partnerem":"Partner werden","Globální tržiště. Lokální pravidla. Férový obchod.":"Globaler Marktplatz. Lokale Regeln. Fairer Handel.",
       "EXTERNÍ ZDROJ · DEMO":"EXTERNE QUELLE · DEMO","UKÁZKOVÝ OBSAH":"BEISPIELINHALT",
       "Orientační cena":"Richtpreis","Ukázková nabídka":"Beispielangebot","Nemovitost":"Immobilie",
-      "Vozidlo":"Fahrzeug","Průmysl":"Industrie","Zdroj partnera":"Partnerquelle","Interní ukázka":"Interne Demo"
+      "Vozidlo":"Fahrzeug","Průmysl":"Industrie","Zdroj partnera":"Partnerquelle","Interní ukázka":"Interne Demo",
       "Katalog zdrojů ":"Quellenverzeichnis ",
       "z celého světa.":"aus aller Welt.",
       "Prohlížejte ověřitelný seznam aukčních domů, tržišť a burz. Záznam v katalogu neznamená aktivní propojení ani oprávnění obchodovat.":"Durchsuchen Sie das Verzeichnis von Auktionshäusern, Marktplätzen und Börsen. Ein Eintrag bedeutet weder eine aktive Integration noch eine Handelsberechtigung.",
