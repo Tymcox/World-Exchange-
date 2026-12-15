@@ -1,0 +1,79 @@
+const json = (body, status = 200) => new Response(JSON.stringify(body), {
+  status,
+  headers: {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  },
+});
+
+function validAddress(value) {
+  return typeof value === "string"
+    && value.length <= 254
+    && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+}
+
+function validSender(value) {
+  if (typeof value !== "string" || value.length > 254 || /[\\r\\n]/.test(value)) return false;
+  const match = value.match(/<([^<>]+)>$/);
+  return validAddress(match ? match[1] : value);
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method !== "POST" || new URL(request.url).pathname !== "/send") {
+      return json({ error: "Not found" }, 404);
+    }
+    if (!env.RESEND_API_KEY || !validSender(env.EMAIL_FROM)) {
+      return json({ error: "Email delivery is not configured" }, 503);
+    }
+
+    let body;
+    try {
+      const raw = await request.text();
+      if (raw.length > 16384) return json({ error: "Message too large" }, 413);
+      body = JSON.parse(raw);
+    } catch {
+      return json({ error: "Invalid request" }, 400);
+    }
+
+    if (
+      !validAddress(body?.to)
+      || typeof body?.subject !== "string"
+      || !body.subject.trim()
+      || body.subject.length > 200
+      || /[\\r\\n]/.test(body.subject)
+      || typeof body?.text !== "string"
+      || body.text.length > 10000
+      || typeof body?.html !== "string"
+      || body.html.length > 10000
+    ) {
+      return json({ error: "Invalid message" }, 400);
+    }
+
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: env.EMAIL_FROM,
+          to: [body.to],
+          subject: body.subject,
+          text: body.text,
+          html: body.html,
+        }),
+      });
+
+      if (!response.ok) {
+        // Provider response bodies are deliberately not returned or logged.
+        return json({ error: "Email provider rejected the message" }, 502);
+      }
+      return json({ accepted: true }, 202);
+    } catch {
+      return json({ error: "Email provider is unavailable" }, 502);
+    }
+  },
+};
