@@ -1,0 +1,214 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../workers/world-exchange-api.js";
+
+const pepper = "test-pepper-only";
+const base64url = (bytes) => Buffer.from(bytes).toString("base64url");
+const tokenHash = async (token) => base64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))));
+
+class FakeStatement {
+  constructor(db, sql) { this.db = db; this.sql = sql; this.values = []; }
+  bind(...values) { this.values = values; return this; }
+  async first() {
+    const s = this.sql;
+    const v = this.values;
+    if (s.includes("SELECT window_started_at, attempts FROM auth_rate_limits")) {
+      return this.db.rateLimits.get(v[0]) || null;
+    }
+    if (s.includes("SELECT id, email_normalized AS email, status FROM users WHERE email_normalized")) {
+      const user = [...this.db.users.values()].find((item) => item.email_normalized === v[0]);
+      return user ? { id: user.id, email: user.email_normalized, status: user.status } : null;
+    }
+    if (s.includes("SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ?")) {
+      return this.db.tokens.find((item) => item.user_id === v[0] && item.created_at > v[1]) || null;
+    }
+    if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens")) {
+      const token = this.db.tokens.find((item) => item.token_hash === v[0] && item.consumed_at === v[1]);
+      return token ? { id: token.user_id } : null;
+    }
+    if (s.includes("SELECT id, email_normalized AS email, password_hash")) {
+      const user = [...this.db.users.values()].find((item) => item.email_normalized === v[0]);
+      return user || null;
+    }
+    return null;
+  }
+  async run() {
+    const s = this.sql;
+    const v = this.values;
+    if (s.startsWith("INSERT INTO auth_rate_limits")) {
+      this.db.rateLimits.set(v[0], { window_started_at: v[1], attempts: 1 });
+    } else if (s.startsWith("UPDATE auth_rate_limits SET attempts")) {
+      const row = this.db.rateLimits.get(v[0]);
+      if (row) row.attempts += 1;
+    } else if (s.startsWith("INSERT INTO audit_logs")) {
+      this.db.auditRows.push(v);
+    } else if (s.startsWith("DELETE FROM sessions")) {
+      this.db.sessions = this.db.sessions.filter((item) => item.token_hash !== v[0]);
+    }
+    return { meta: { changes: 1 } };
+  }
+}
+
+class FakeD1 {
+  constructor({ user, token, rateLimitRow } = {}) {
+    this.users = new Map(user ? [[user.id, { ...user }]] : []);
+    this.tokens = token ? [{ ...token }] : [];
+    this.rateLimits = new Map();
+    this.auditRows = [];
+    this.sessions = [];
+    if (rateLimitRow) this.forceRateLimit = rateLimitRow;
+  }
+  prepare(sql) {
+    const statement = new FakeStatement(this, sql);
+    if (this.forceRateLimit && sql.includes("SELECT window_started_at, attempts FROM auth_rate_limits")) {
+      statement.first = async () => this.forceRateLimit;
+    }
+    return statement;
+  }
+  async batch(statements) {
+    const results = [];
+    for (const statement of statements) {
+      const s = statement.sql;
+      const v = statement.values;
+      if (s.startsWith("INSERT INTO users")) {
+        const user = {
+          id: v[0], email_normalized: v[1], password_hash: v[2],
+          password_salt: v[3], password_iterations: v[4],
+          display_name: v[5], status: "pending",
+        };
+        this.users.set(user.id, user);
+        results.push({ meta: { changes: 1 } });
+      } else if (s.startsWith("INSERT INTO user_profiles")) {
+        results.push({ meta: { changes: 1 } });
+      } else if (s.startsWith("INSERT INTO audit_logs")) {
+        this.auditRows.push(v);
+        results.push({ meta: { changes: 1 } });
+      } else if (s.startsWith("UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ?")) {
+        let changes = 0;
+        for (const item of this.tokens) {
+          if (item.user_id === v[1] && item.consumed_at === null) {
+            item.consumed_at = v[0];
+            changes += 1;
+          }
+        }
+        results.push({ meta: { changes } });
+      } else if (s.startsWith("INSERT INTO email_verification_tokens")) {
+        this.tokens.push({
+          id: v[0], user_id: v[1], token_hash: v[2],
+          expires_at: v[3], created_at: v[4], consumed_at: null,
+        });
+        results.push({ meta: { changes: 1 } });
+      } else if (s.startsWith("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ?")) {
+        const item = this.tokens.find((entry) =>
+          entry.token_hash === v[1] &&
+          entry.consumed_at === null &&
+          entry.expires_at > v[2] &&
+          this.users.get(entry.user_id)?.status === "pending"
+        );
+        if (item) item.consumed_at = v[0];
+        results.push({ meta: { changes: item ? 1 : 0 } });
+      } else if (s.startsWith("UPDATE users SET status = 'active'")) {
+        const item = this.tokens.find((entry) => entry.token_hash === v[1] && entry.consumed_at === v[2]);
+        const user = item ? this.users.get(item.user_id) : null;
+        if (user && user.status === "pending") {
+          user.status = "active";
+          user.email_verified_at = v[0];
+          results.push({ meta: { changes: 1 } });
+        } else {
+          results.push({ meta: { changes: 0 } });
+        }
+      } else {
+        throw new Error("Unhandled fake D1 batch statement: " + s);
+      }
+    }
+    return results;
+  }
+}
+
+function request(path, body) {
+  return new Request("https://api.example" + path, {
+    method: "POST",
+    headers: { Origin: "https://api.example", "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+test("registration creates a pending account without issuing a session, even if email delivery fails", async () => {
+  const db = new FakeD1();
+  const env = {
+    DB: db,
+    PASSWORD_PEPPER: pepper,
+    APP_ORIGIN: "https://woe.example",
+    EMAIL_DELIVERY: { fetch: async () => new Response("provider unavailable", { status: 503 }) },
+  };
+  const response = await worker.fetch(request("/api/auth/register", {
+    email: "new@example.com",
+    password: "A-long-test-password-123",
+    displayName: "Test User",
+  }), env);
+  assert.equal(response.status, 202);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(db.users.size, 1);
+  assert.equal([...db.users.values()][0].status, "pending");
+  assert.equal(db.sessions.length, 0);
+});
+
+test("pending users cannot log in even with the correct password", async () => {
+  const salt = base64url(new Uint8Array(16).fill(7));
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode("A-long-test-password-123" + pepper), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(salt, "base64url"), iterations: 310000 }, material, 256);
+  const user = {
+    id: "user-1", email_normalized: "pending@example.com",
+    password_hash: base64url(new Uint8Array(bits)), password_salt: salt,
+    password_iterations: 310000, status: "pending",
+  };
+  const db = new FakeD1({ user });
+  const response = await worker.fetch(request("/api/auth/login", {
+    email: user.email_normalized, password: "A-long-test-password-123",
+  }), { DB: db, PASSWORD_PEPPER: pepper });
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(db.sessions.length, 0);
+});
+
+test("a valid verification token activates a pending account once; replay is rejected", async () => {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await tokenHash(token);
+  const now = new Date().toISOString();
+  const user = { id: "user-2", email_normalized: "verify@example.com", status: "pending" };
+  const db = new FakeD1({
+    user,
+    token: { id: "token-1", user_id: user.id, token_hash: hash, expires_at: new Date(Date.now() + 60000).toISOString(), created_at: now, consumed_at: null },
+  });
+  const env = { DB: db, PASSWORD_PEPPER: pepper };
+  const first = await worker.fetch(request("/api/auth/verify-email", { token }), env);
+  assert.equal(first.status, 200);
+  assert.equal((await first.json()).ok, true);
+  assert.equal(db.users.get(user.id).status, "active");
+  assert.ok(db.users.get(user.id).email_verified_at);
+  const replay = await worker.fetch(request("/api/auth/verify-email", { token }), env);
+  assert.equal(replay.status, 400);
+});
+
+test("expired and unknown verification tokens are rejected", async () => {
+  const expiredToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const hash = await tokenHash(expiredToken);
+  const user = { id: "user-3", email_normalized: "expired@example.com", status: "pending" };
+  const db = new FakeD1({
+    user,
+    token: { id: "token-2", user_id: user.id, token_hash: hash, expires_at: new Date(Date.now() - 60000).toISOString(), created_at: new Date(Date.now() - 86400000).toISOString(), consumed_at: null },
+  });
+  const env = { DB: db, PASSWORD_PEPPER: pepper };
+  const expired = await worker.fetch(request("/api/auth/verify-email", { token: expiredToken }), env);
+  assert.equal(expired.status, 400);
+  const unknown = await worker.fetch(request("/api/auth/verify-email", { token: base64url(crypto.getRandomValues(new Uint8Array(32))) }), env);
+  assert.equal(unknown.status, 400);
+  assert.equal(db.users.get(user.id).status, "pending");
+});
+
+test("rate limits verification attempts before token redemption", async () => {
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const db = new FakeD1({ rateLimitRow: { window_started_at: Math.floor(Date.now() / 1000), attempts: 10 } });
+  const response = await worker.fetch(request("/api/auth/verify-email", { token }), { DB: db, PASSWORD_PEPPER: pepper });
+  assert.equal(response.status, 429);
+});
