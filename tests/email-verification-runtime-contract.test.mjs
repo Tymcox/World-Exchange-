@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const worker = await readFile(new URL("../workers/world-exchange-api.js", import.meta.url), "utf8");
 const verificationPage = await readFile(new URL("../verify-email.html", import.meta.url), "utf8");
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
 test("registration creates a pending account without an authenticated session", () => {
   const start = worker.indexOf("async function handleRegister");
@@ -65,4 +67,39 @@ test("resend form remains functional when the verification link is missing or ma
   assert.notEqual(resendHandler, -1, "resend form handler must exist");
   assert.notEqual(invalidTokenGuard, -1, "invalid-token guard must exist");
   assert.ok(resendHandler < invalidTokenGuard, "resend handler must be registered before the invalid-token early return");
+});
+
+
+test("verification activation revokes all pre-verification sessions before activating the account", () => {
+  const start = worker.indexOf("async function handleVerifyEmail");
+  const end = worker.indexOf("async function handleResendVerification", start);
+  const verify = worker.slice(start, end);
+  assert.match(verify, /DELETE FROM sessions WHERE user_id = \(SELECT user_id FROM email_verification_tokens/);
+  assert.ok(verify.indexOf("DELETE FROM sessions") < verify.indexOf("UPDATE users SET status = 'active'"));
+});
+
+test("resend and registration delivery run through waitUntil to avoid account-status timing leaks", () => {
+  assert.match(worker, /async function handleResendVerification\(request, env, ctx\)/);
+  assert.match(worker, /async function handleRegister\(request, env, ctx\)/);
+  assert.match(worker, /ctx\.waitUntil\(deliveryTask\)/);
+  assert.match(worker, /async fetch\(request, env, ctx\)/);
+  assert.match(worker, /handleResendVerification\(request, env, ctx\)/);
+});
+
+test("overlength passwords perform dummy PBKDF2 work before the generic login failure", () => {
+  const start = worker.indexOf("async function handleLogin");
+  const end = worker.indexOf("async function handleLogout", start);
+  const login = worker.slice(start, end);
+  assert.match(login, /if \(body\.password\.length > 128\) \{[\s\S]*?await derivePassword\(body\.password\.slice\(0, 128\), dummySalt, env\.PASSWORD_PEPPER\)/);
+});
+
+test("registration exposes a resend link and the verification page pre-fills the email", () => {
+  assert.match(app, /verify-email\.html\?email=/);
+  assert.match(app, /Znovu poslat ověřovací e-mail/);
+  assert.match(verificationPage, /url\.searchParams\.get\("email"\)/);
+  assert.match(verificationPage, /resendEmail\.value = emailFromQuery/);
+});
+
+test("auth controls respect the native hidden attribute", () => {
+  assert.match(styles, /\[hidden\]\{display:none!important\}/);
 });
