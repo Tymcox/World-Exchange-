@@ -15,6 +15,7 @@ function context(path, { method = "GET", origin = "https://woe.example", cookie 
       headers,
       ...(method === "POST" ? { body: JSON.stringify({ email: "test@example.com" }) } : {}),
     }),
+    env: { WOE_API: { fetch: (upstreamRequest) => globalThis.fetch(upstreamRequest) } },
   };
 }
 
@@ -109,7 +110,7 @@ test("same-origin auth request forwards session cookie and preserves upstream Se
     }));
     assert.equal(response.status, 200);
     assert.equal(forwarded.headers.get("Cookie"), "woe_session=existing");
-    assert.equal(forwarded.headers.get("Origin"), "https://world-exchange-api-test.safry-jan1986.workers.dev");
+    assert.equal(forwarded.headers.get("Origin"), "https://world-exchange-api.internal");
     assert.match(response.headers.get("Set-Cookie") || "", /woe_session=opaque/);
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
