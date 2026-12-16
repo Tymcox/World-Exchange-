@@ -7,14 +7,21 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
   },
 });
 
+function safeEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i++) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return diff === 0;
+}
+
 function validAddress(value) {
   return typeof value === "string"
     && value.length <= 254
-    && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value);
+    && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function validSender(value) {
-  if (typeof value !== "string" || value.length > 254 || /[\\r\\n]/.test(value)) return false;
+  if (typeof value !== "string" || value.length > 254 || /[\r\n]/.test(value)) return false;
   const match = value.match(/<([^<>]+)>$/);
   return validAddress(match ? match[1] : value);
 }
@@ -24,15 +31,39 @@ export default {
     if (request.method !== "POST" || new URL(request.url).pathname !== "/send") {
       return json({ error: "Not found" }, 404);
     }
+    const authorization = request.headers.get("Authorization") || "";
+    const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!env.EMAIL_DELIVERY_TOKEN || !safeEqual(suppliedToken, env.EMAIL_DELIVERY_TOKEN)) {
+      return json({ error: "Unauthorized" }, 401);
+    }
     if (!env.RESEND_API_KEY || !validSender(env.EMAIL_FROM)) {
       return json({ error: "Email delivery is not configured" }, 503);
     }
 
     let body;
     try {
-      const raw = await request.text();
-      if (raw.length > 16384) return json({ error: "Message too large" }, 413);
-      body = JSON.parse(raw);
+      const reader = request.body?.getReader();
+      const chunks = [];
+      let totalBytes = 0;
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > 16384) {
+            await reader.cancel();
+            return json({ error: "Message too large" }, 413);
+          }
+          chunks.push(value);
+        }
+      }
+      const rawBytes = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        rawBytes.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes));
     } catch {
       return json({ error: "Invalid request" }, 400);
     }
@@ -42,7 +73,7 @@ export default {
       || typeof body?.subject !== "string"
       || !body.subject.trim()
       || body.subject.length > 200
-      || /[\\r\\n]/.test(body.subject)
+      || /[\r\n]/.test(body.subject)
       || typeof body?.text !== "string"
       || body.text.length > 10000
       || typeof body?.html !== "string"
