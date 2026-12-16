@@ -4,7 +4,9 @@ const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/register",
   "/api/auth/login",
   "/api/auth/logout",
-  "/api/auth/me"
+  "/api/auth/me",
+  "/api/auth/verify-email",
+  "/api/auth/resend-verification"
 ]);
 
 export async function onRequest({ request }) {
@@ -47,7 +49,45 @@ export async function onRequest({ request }) {
     headers,
     redirect: "manual"
   };
-  if (request.method !== "GET") init.body = request.body;
+  if (request.method !== "GET") {
+    const contentLength = Number(request.headers.get("Content-Length") || 0);
+    if (Number.isFinite(contentLength) && contentLength > 16384) {
+      return new Response(JSON.stringify({ error: "Požadavek je příliš velký." }), {
+        status: 413,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+
+    // Enforce the limit while reading, not only from Content-Length: streamed
+    // requests may omit that header or provide an untrustworthy value.
+    const reader = request.body?.getReader();
+    if (reader) {
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > 16384) {
+          await reader.cancel();
+          return new Response(JSON.stringify({ error: "Požadavek je příliš velký." }), {
+            status: 413,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+          });
+        }
+        chunks.push(value);
+      }
+      const body = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      init.body = body;
+    } else {
+      init.body = new ArrayBuffer(0);
+    }
+  }
 
   try {
     const upstreamResponse = await fetch(new Request(upstreamUrl, init));

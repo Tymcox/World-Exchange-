@@ -1,0 +1,26 @@
+name: WORLD OF EXCHANGE Auth Proxy CI
+
+on:
+  pull_request:
+    paths:
+      - "functions/**"
+      - "tests/**"
+      - ".github/workflows/auth-proxy-ci.yml"
+  push:
+    branches:
+      - work/auth-proxy-tests
+
+jobs:
+  auth-proxy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Pages Function syntax
+        run: node --check 'functions/api/auth/[[path]].js'
+      - name: Run auth proxy tests
+        run: node --test tests/auth-proxy.test.mjs
