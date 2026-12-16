@@ -117,7 +117,7 @@
       const token = url.hash.slice(1);
       const emailFromQuery = url.searchParams.get("email");
       if (emailFromQuery && emailFromQuery.length <= 254) resendEmail.value = emailFromQuery;
-      window.history.replaceState(null, "", url.pathname + (emailFromQuery ? "?email=" + encodeURIComponent(emailFromQuery) : ""));
+      window.history.replaceState(null, "", url.pathname);
 
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
         status.dataset.state = "error";
