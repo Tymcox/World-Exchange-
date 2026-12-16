@@ -246,11 +246,14 @@ async function handleVerifyEmail(request, env) {
       "UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')",
     ).bind(now, tokenHash, now),
     env.DB.prepare(
+      "DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)",
+    ).bind(tokenHash, now),
+    env.DB.prepare(
       "UPDATE users SET status = 'active', email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)",
     ).bind(now, tokenHash, now),
   ]);
 
-  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[1]?.meta?.changes || 0) !== 1) {
+  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[2]?.meta?.changes || 0) !== 1) {
     return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
   }
 
@@ -269,7 +272,7 @@ async function handleVerifyEmail(request, env) {
   return json({ ok: true, notice: "E-mail byl ověřen. Nyní se můžete přihlásit." });
 }
 
-async function handleResendVerification(request, env) {
+async function handleResendVerification(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
@@ -285,16 +288,21 @@ async function handleResendVerification(request, env) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
 
-  const user = await env.DB.prepare(
-    "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? AND status = 'pending' LIMIT 1",
-  ).bind(email).first();
-
-  if (user) await issueVerificationEmail(user, env);
+  // Resolve the account and send mail after the generic response is returned.
+  // This prevents response latency from revealing whether an address is pending.
+  const deliveryTask = (async () => {
+    const user = await env.DB.prepare(
+      "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? AND status = 'pending' LIMIT 1",
+    ).bind(email).first();
+    if (user) await issueVerificationEmail(user, env);
+  })();
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
+  else await deliveryTask;
 
   return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
 }
 
-async function handleRegister(request, env) {
+async function handleRegister(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
@@ -342,7 +350,9 @@ async function handleRegister(request, env) {
     throw error;
   }
 
-  await issueVerificationEmail({ id: userId, email }, env);
+  const deliveryTask = issueVerificationEmail({ id: userId, email }, env);
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
+  else await deliveryTask;
   return json({
     notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření.",
   }, 202);
@@ -370,7 +380,11 @@ async function handleLogin(request, env) {
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
 
-  if (body.password.length > 128) return json({ error: "Neplatný e-mail nebo heslo." }, 401);
+  if (body.password.length > 128) {
+    const dummySalt = base64url(new Uint8Array(16));
+    await derivePassword(body.password.slice(0, 128), dummySalt, env.PASSWORD_PEPPER);
+    return json({ error: "Neplatný e-mail nebo heslo." }, 401);
+  }
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
   if (!safeEqual(candidate, user.password_hash) || user.status !== "active") {
     await audit(env, user.id, "auth.login_failed", "user", user.id);
@@ -526,7 +540,7 @@ async function handleSourcesRequest(request, env) {
 
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
       if (!env.DB || !env.PASSWORD_PEPPER) {
         return json({ error: "Server není nakonfigurován. Chybí databáze nebo bezpečnostní tajemství." }, 503);
@@ -543,11 +557,11 @@ export default {
       if (request.method === "GET" && path === "/api/health") {
         return json({ ok: true, service: "world-of-exchange-api" });
       }
-      if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env);
+      if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);
       if (request.method === "POST" && path === "/api/auth/verify-email") return await handleVerifyEmail(request, env);
-      if (request.method === "POST" && path === "/api/auth/resend-verification") return await handleResendVerification(request, env);
+      if (request.method === "POST" && path === "/api/auth/resend-verification") return await handleResendVerification(request, env, ctx);
       if (request.method === "GET" && path === "/api/auth/me") {
         const user = await currentUser(request, env);
         if (!user) return json({ user: null }, 200);
