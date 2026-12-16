@@ -55,7 +55,11 @@ function sourceLabel(value) {
     auction_house: "Aukční dům",
     marketplace: "Tržiště",
     marketplace_auction: "Aukční tržiště",
+    government_auction: "Vládní aukce",
+    government_procurement: "Veřejné zakázky",
+    real_estate_marketplace: "Realitní tržiště",
     vehicle_auction: "Aukce vozidel",
+    vehicle_marketplace: "Tržiště vozidel",
     stock_exchange: "Akciová burza",
     derivatives_exchange: "Derivátová burza",
     crypto_exchange: "Krypto burza"
