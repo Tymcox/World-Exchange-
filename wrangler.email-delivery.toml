@@ -1,0 +1,13 @@
+name = "world-of-exchange-email-delivery-test"
+main = "workers/email-delivery-resend.js"
+compatibility_date = "2026-12-15"
+workers_dev = false
+preview_urls = false
+
+# Deliberately no routes or custom domains.
+# The API Worker must call this Worker through a Cloudflare service binding.
+# Secrets are configured out-of-band and are never committed:
+# - EMAIL_DELIVERY_TOKEN
+# - RESEND_API_KEY
+# Non-secret variable configured out-of-band:
+# - EMAIL_FROM
