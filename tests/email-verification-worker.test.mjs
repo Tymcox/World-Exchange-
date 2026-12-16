@@ -118,6 +118,12 @@ class FakeD1 {
         );
         if (item) item.consumed_at = v[0];
         results.push({ meta: { changes: item ? 1 : 0 } });
+      } else if (s.startsWith("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens")) {
+        const item = this.tokens.find((entry) => entry.token_hash === v[0] && entry.consumed_at === v[1]);
+        const userId = item?.user_id;
+        const before = this.sessions.length;
+        this.sessions = this.sessions.filter((session) => session.user_id !== userId);
+        results.push({ meta: { changes: before - this.sessions.length } });
       } else if (s.startsWith("UPDATE users SET status = 'active'")) {
         const item = this.tokens.find((entry) => entry.token_hash === v[1] && entry.consumed_at === v[2]);
         const user = item ? this.users.get(item.user_id) : null;
@@ -192,8 +198,11 @@ test("a valid verification token activates a pending account once; replay is rej
     token: { id: "token-1", user_id: user.id, token_hash: hash, expires_at: new Date(Date.now() + 60000).toISOString(), created_at: now, consumed_at: null },
   });
   const env = { DB: db, PASSWORD_PEPPER: pepper };
+  db.sessions.push({ id: "legacy-session-1", user_id: user.id, token_hash: "legacy-hash" });
+  db.sessions.push({ id: "legacy-session-2", user_id: user.id, token_hash: "legacy-hash-2" });
   const first = await worker.fetch(request("/api/auth/verify-email", { token }), env);
   assert.equal(first.status, 200);
+  assert.equal(db.sessions.length, 0, "pre-verification sessions must be revoked before account activation");
   assert.equal((await first.json()).ok, true);
   assert.equal(db.users.get(user.id).status, "active");
   assert.ok(db.users.get(user.id).email_verified_at);
