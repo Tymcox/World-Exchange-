@@ -1,3 +1,45 @@
+# Current verified snapshot — 2026-12-16
+
+This snapshot supersedes older notes below wherever they differ. It records read-back evidence from GitHub and the connected Cloudflare account. No production deployment, production database, payment, or live auction has been enabled.
+
+## GitHub
+
+- Repository: `Tymcox/World-Exchange-`; production branch: `main`.
+- Merged into `main`: baseline CI/static contracts (PR #2), email-verification schema/security contract (PR #5), and hardened email-delivery adapter validation (PR #10).
+- Consolidated integration PR: [PR #11](https://github.com/Tymcox/World-Exchange-/pull/11). It contains the account UI, same-origin auth proxy, email-verification flow, Pages service-binding proxy for the source directory, full source filters, and expanded tests.
+- PR #11's latest GitHub Actions checks passed after the latest code changes. It remains unmerged and undeployed because production configuration is incomplete.
+- The previous stacked PRs #1 and #3 are superseded by the consolidated integration work and should not be merged separately.
+
+## Cloudflare Pages and Workers
+
+- Pages project: `world-of-exchange`; production branch: `main`.
+- The project has only the default `world-of-exchange.pages.dev` domain configured. No custom domain or DNS zone is connected.
+- No canonical production deployment is present. The default production hostname currently does not serve a production deployment.
+- The latest recorded Pages deployment is an older preview from `feature/auth-flow-frontend`; the current integration branch has not been deployed as a preview.
+- Both Pages environments currently bind `WOE_API` to `world-exchange-api-test`. Production must be pointed to a separate production API Worker before release.
+- The test Worker has D1 binding `DB` and secret `PASSWORD_PEPPER`. It does not yet have the `EMAIL_DELIVERY` service binding or the required email-verification origin configuration.
+- Worker observability query-string redaction is now enabled and was verified by reading the settings back.
+
+## Test D1 database and source catalog
+
+- Database: `world-exchange-test`; 21 tables.
+- Users: 0. Listings: 0. Bids: 0.
+- Source records: 335. Of these, 285 have no public URL and 50 have a URL.
+- All 335 source records remain `research`, with listing import `not_authorized`, direct bidding `not_authorized`, and commissions `not_agreed`.
+- The email-verification migration `0005_email_verification.sql` is present in source control but has not been applied to the test D1 database.
+- The catalog filter controls now cover all 21 regions and all 11 source types represented in D1, with Czech, English and German labels.
+
+## Remaining release blockers
+
+1. Create a separate production D1 database and production API Worker; do not use the test database for live users.
+2. Back up the target database, review the migration order, apply the email-verification migration, and verify it by read-back.
+3. Configure the production application origin and an internal email-delivery service binding.
+4. Provide a verified sending domain and Resend credentials. No domain or Resend credentials are currently configured in the Cloudflare account.
+5. Verify the source records and their official URLs/terms. Until then, keep every source read-only and unauthorized.
+6. Implement and test listing creation, seller moderation, media handling and administration. The visible listing cards remain clearly labelled demo content.
+7. Keep payments, partner commissions, external imports and live bidding disabled until legal, contractual, provider and technical checks are complete.
+8. Deploy the current integration to preview, run browser end-to-end tests, then create and verify the production deployment.
+
 # Verified implementation status
 
 Last checked: 2026-12-14 (UTC)
