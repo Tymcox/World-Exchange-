@@ -35,7 +35,7 @@ renderListings();
 window.addEventListener("woe:language-change", renderListings);
 
 // Live source directory: public, read-only API. No partner trading is initiated here.
-const WOE_SOURCES_API = "https://world-exchange-api-test.safry-jan1986.workers.dev/api/sources";
+const WOE_SOURCES_API = "/api/sources";
 const sourceGrid = document.querySelector("#source-grid");
 const sourceSearch = document.querySelector("#source-search");
 const sourceRegion = document.querySelector("#source-region");
