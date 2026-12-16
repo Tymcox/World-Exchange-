@@ -250,7 +250,11 @@ authForm.addEventListener("submit", async event => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
     if (authMode === "register") {
-      authMessage.textContent = "Účet byl vytvořen a čeká na ověření. Zatím není možné obchodovat ani přihazovat.";
+      authMessage.replaceChildren(document.createTextNode("Účet byl vytvořen a čeká na ověření. Zatím není možné obchodovat ani přihazovat. "));
+      const resendLink = document.createElement("a");
+      resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
+      resendLink.textContent = "Znovu poslat ověřovací e-mail";
+      authMessage.append(resendLink);
     } else {
       authMessage.textContent = result.user?.status === "active"
         ? "Přihlášení proběhlo úspěšně."
