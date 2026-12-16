@@ -48,3 +48,24 @@ test("German locale covers the source directory interface", async () => {
     assert.ok(german.includes(JSON.stringify(key) + ":"), "Missing German translation for: " + key);
   }
 });
+
+test("catalog filters include every registered region and source type", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const expectedRegions = [
+    "Australia/New Zealand", "Bangladesh", "Cambodia", "China", "East Asia",
+    "Hong Kong", "India", "Indonesia", "Japan", "Malaysia", "Nepal", "Pakistan",
+    "Philippines", "Singapore", "South Korea", "Southeast Asia", "Sri Lanka",
+    "Taiwan", "Thailand", "Vietnam", "global",
+  ];
+  const expectedTypes = [
+    "auction_house", "marketplace", "marketplace_auction", "government_auction",
+    "government_procurement", "real_estate_marketplace", "vehicle_auction",
+    "vehicle_marketplace", "stock_exchange", "derivatives_exchange", "crypto_exchange",
+  ];
+  for (const region of expectedRegions) {
+    assert.ok(html.includes(`<option value="${region}">`), "Missing region filter: " + region);
+  }
+  for (const type of expectedTypes) {
+    assert.ok(html.includes(`value="${type}"`), "Missing source type filter: " + type);
+  }
+});
