@@ -34,7 +34,7 @@ This snapshot supersedes older notes below wherever they differ. It records read
 1. Create a separate production D1 database and production API Worker; do not use the test database for live users.
 2. Back up the target database, review the migration order, apply the email-verification migration, and verify it by read-back.
 3. Configure the production application origin and an internal email-delivery service binding.
-4. Provide a verified sending domain and Resend credentials. No domain or Resend credentials are currently configured in the Cloudflare account.
+4. Provide a verified sending domain and Resend credentials. No verified sender domain or Resend API secret is configured on the API Worker.
 5. Verify the source records and their official URLs/terms. Until then, keep every source read-only and unauthorized.
 6. Implement and test listing creation, seller moderation, media handling and administration. The visible listing cards remain clearly labelled demo content.
 7. Keep payments, partner commissions, external imports and live bidding disabled until legal, contractual, provider and technical checks are complete.
