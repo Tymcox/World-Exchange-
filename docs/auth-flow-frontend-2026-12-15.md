@@ -10,7 +10,7 @@ Status: implemented on a feature branch; not merged or deployed to production.
 - Added a responsive native dialog with login and registration forms.
 - Connected login, registration, logout and current-session lookup to the existing Worker endpoints.
 - Added visible pending-account messaging. The current backend creates accounts as `pending`; the UI explicitly says that trading and bidding are unavailable until activation.
-- Added a Cloudflare Pages Function at `functions/api/auth/[[path]].js` to proxy the four auth endpoints to the test Worker on the same origin as the website.
+- Added a Cloudflare Pages Function at `functions/api/auth/[[path]].js` to proxy auth endpoints through the environment-specific `WOE_API` service binding on the same origin as the website.
 - The proxy allows only the four expected auth paths and GET/POST methods, rejects cross-origin state-changing requests, rewrites Origin only after validating the browser Origin against the Pages site, and forwards session cookies from the Worker.
 - Added responsive dialog styling.
 
@@ -23,7 +23,7 @@ The browser site and Worker have different origins. Direct browser calls would r
 - Email verification is not implemented. Registration creates a pending account; no verification email is sent.
 - The current Worker permits a pending user to log in and returns their pending status. This UI makes that status visible but does not grant trading access.
 - There is no password reset or account recovery flow.
-- The proxy targets the existing test Worker hostname. Confirm the correct Pages project custom domain and test deployment environment before production rollout.
+- The proxy uses the `WOE_API` service binding. Preview and production must be configured to point at their respective API Workers before rollout.
 - The website still displays demonstration listing cards. This change does not add real listing creation or auction trading.
 - No live registration was submitted and no database records were created during implementation.
 
