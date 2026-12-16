@@ -1,5 +1,3 @@
-const AUTH_UPSTREAM = "https://world-exchange-api-test.safry-jan1986.workers.dev";
-
 const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/register",
   "/api/auth/login",
@@ -9,7 +7,7 @@ const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/resend-verification"
 ]);
 
-export async function onRequest({ request }) {
+export async function onRequest({ request, env }) {
   const incomingUrl = new URL(request.url);
   const targetPath = incomingUrl.pathname;
 
@@ -37,12 +35,12 @@ export async function onRequest({ request }) {
     });
   }
 
-  const upstreamUrl = new URL(targetPath + incomingUrl.search, AUTH_UPSTREAM);
+  const upstreamUrl = new URL(targetPath + incomingUrl.search, "https://world-exchange-api.internal");
   const headers = new Headers(request.headers);
   headers.delete("host");
   // The Worker validates Origin against its own origin. This function has
   // already validated the browser Origin against the Pages site's origin.
-  headers.set("Origin", new URL(AUTH_UPSTREAM).origin);
+  headers.set("Origin", upstreamUrl.origin);
 
   const init = {
     method: request.method,
@@ -90,7 +88,13 @@ export async function onRequest({ request }) {
   }
 
   try {
-    const upstreamResponse = await fetch(new Request(upstreamUrl, init));
+    if (!env?.WOE_API || typeof env.WOE_API.fetch !== "function") {
+      return new Response(JSON.stringify({ error: "Přihlašovací služba není nakonfigurována." }), {
+        status: 503,
+        headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+    const upstreamResponse = await env.WOE_API.fetch(new Request(upstreamUrl, init));
     const responseHeaders = new Headers(upstreamResponse.headers);
     responseHeaders.set("Cache-Control", "no-store");
     responseHeaders.set("X-Content-Type-Options", "nosniff");
