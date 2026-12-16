@@ -133,6 +133,24 @@
     if (category) { const labels = lang === "en" ? ["All categories","Real estate","Vehicles","Art & antiques","Luxury & jewellery","Collectibles","Machinery & industry","Technology"] : lang === "de" ? ["Alle Kategorien","Immobilien","Fahrzeuge","Kunst & Antiquitäten","Luxus & Schmuck","Sammlerstücke","Maschinen & Industrie","Technologie"] : ["Všechny kategorie","Nemovitosti","Vozidla","Umění a starožitnosti","Luxus a šperky","Sběratelství","Stroje a průmysl","Technologie"]; [...category.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];}); }
     const mode = document.querySelector("#mode-filter");
     if (mode) { const labels = lang === "en" ? ["All sources","External auctions","WOE auctions"] : lang === "de" ? ["Alle Quellen","Externe Auktionen","WOE-Auktionen"] : ["Všechny zdroje","Externí aukce","WOE aukce"]; [...mode.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];}); }
+    const sourceTypes = document.querySelector("#source-type");
+    if (sourceTypes) {
+      const labels = lang === "en"
+        ? ["All types","Auction houses","Marketplaces","Auction marketplaces","Government auctions","Public procurement","Real estate marketplaces","Vehicle auctions","Vehicle marketplaces","Stock exchanges","Derivatives exchanges","Crypto exchanges"]
+        : lang === "de"
+          ? ["Alle Typen","Auktionshäuser","Marktplätze","Auktionsmarktplätze","Staatsauktionen","Öffentliche Ausschreibungen","Immobilienmarktplätze","Fahrzeugauktionen","Fahrzeugmarktplätze","Aktienbörsen","Derivatebörsen","Kryptobörsen"]
+          : ["Všechny typy","Aukční domy","Tržiště","Aukční tržiště","Vládní aukce","Veřejné zakázky","Realitní tržiště","Aukce vozidel","Tržiště vozidel","Akciové burzy","Derivátové burzy","Krypto burzy"];
+      [...sourceTypes.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];});
+    }
+    const sourceRegions = document.querySelector("#source-region");
+    if (sourceRegions) {
+      const labels = lang === "en"
+        ? ["All regions","Australia/New Zealand","Bangladesh","Cambodia","China","East Asia","Hong Kong","India","Indonesia","Japan","Malaysia","Nepal","Pakistan","Philippines","Singapore","South Korea","Southeast Asia","Sri Lanka","Taiwan","Thailand","Vietnam","Global"]
+        : lang === "de"
+          ? ["Alle Regionen","Australien/Neuseeland","Bangladesch","Kambodscha","China","Ostasien","Hongkong","Indien","Indonesien","Japan","Malaysia","Nepal","Pakistan","Philippinen","Singapur","Südkorea","Südostasien","Sri Lanka","Taiwan","Thailand","Vietnam","Weltweit"]
+          : ["Všechny oblasti","Austrálie/Nový Zéland","Bangladéš","Kambodža","Čína","Východní Asie","Hongkong","Indie","Indonésie","Japonsko","Malajsie","Nepál","Pákistán","Filipíny","Singapur","Jižní Korea","Jihovýchodní Asie","Srí Lanka","Tchaj-wan","Thajsko","Vietnam","Celosvětově"];
+      [...sourceRegions.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];});
+    }
     document.documentElement.dataset.locale = lang;
     try { localStorage.setItem("woe-locale", lang); } catch {}
   };
