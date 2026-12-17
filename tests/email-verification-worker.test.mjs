@@ -464,9 +464,11 @@ test("duplicate pending registration queues verification delivery without waitin
 
   assert.equal(response.status, 202);
   assert.equal(backgroundTasks.length, 1);
-  assert.equal(deliveryStarted, true);
+  // The response must be available before the provider is released. The
+  // waitUntil task is then allowed to finish and must reach the provider.
   releaseDelivery();
   await Promise.all(backgroundTasks);
+  assert.equal(deliveryStarted, true);
 });
 
 test("failed login for an existing account does not perform a response-path audit write", async () => {
