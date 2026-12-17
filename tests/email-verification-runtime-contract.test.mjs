@@ -12,7 +12,8 @@ test("registration creates a pending account without an authenticated session", 
   const end = worker.indexOf("\nasync function handleLogin", start);
   const register = worker.slice(start, end);
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
-  assert.match(register, /await issueVerificationEmail/);
+  assert.match(register, /const deliveryTask = issueVerificationEmail\(\{ id: userId, email \}, env\)/);
+  assert.match(register, /ctx\.waitUntil\(deliveryTask\)/);
   assert.doesNotMatch(register, /createSession|Set-Cookie/);
 });
 
