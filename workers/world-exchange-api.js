@@ -344,7 +344,11 @@ async function handleRegister(request, env, ctx) {
       const existing = await env.DB.prepare(
         "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? LIMIT 1",
       ).bind(email).first();
-      if (existing?.status === "pending") await issueVerificationEmail(existing, env);
+      if (existing?.status === "pending") {
+        const deliveryTask = issueVerificationEmail(existing, env);
+        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
+        else await deliveryTask;
+      }
       return json({ notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření." }, 202);
     }
     throw error;
@@ -387,7 +391,8 @@ async function handleLogin(request, env) {
   }
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
   if (!safeEqual(candidate, user.password_hash) || user.status !== "active") {
-    await audit(env, user.id, "auth.login_failed", "user", user.id);
+    // Keep the failure response path independent of account existence.
+    // Failed-login telemetry must not add a D1 round trip only for known users.
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
 
