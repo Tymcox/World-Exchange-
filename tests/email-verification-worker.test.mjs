@@ -418,3 +418,88 @@ test("auth Worker rejects oversized streamed bodies without Content-Length befor
   assert.equal(response.status, 413);
   assert.equal(databaseTouched, false);
 });
+
+
+test("duplicate pending registration queues verification delivery without waiting for the mail provider", async () => {
+  const user = {
+    id: "user-duplicate",
+    email_normalized: "duplicate@example.com",
+    status: "pending",
+  };
+  const db = new FakeD1({ user });
+  const originalBatch = db.batch.bind(db);
+  let firstBatch = true;
+  db.batch = async (statements) => {
+    if (firstBatch && statements[0]?.sql.startsWith("INSERT INTO users")) {
+      firstBatch = false;
+      throw new Error("UNIQUE constraint failed: users.email_normalized");
+    }
+    return originalBatch(statements);
+  };
+
+  let releaseDelivery;
+  const deliveryGate = new Promise((resolve) => { releaseDelivery = resolve; });
+  let deliveryStarted = false;
+  const env = {
+    DB: db,
+    PASSWORD_PEPPER: pepper,
+    EMAIL_DELIVERY_TOKEN: "test-internal-token",
+    APP_ORIGIN: "https://woe.example",
+    EMAIL_DELIVERY: {
+      fetch: async () => {
+        deliveryStarted = true;
+        await deliveryGate;
+        return new Response("accepted", { status: 202 });
+      },
+    },
+  };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
+
+  const response = await worker.fetch(request("/api/auth/register", {
+    email: user.email_normalized,
+    password: "A-long-test-password-123",
+    displayName: "Duplicate User",
+  }), env, ctx);
+
+  assert.equal(response.status, 202);
+  assert.equal(backgroundTasks.length, 1);
+  assert.equal(deliveryStarted, true);
+  releaseDelivery();
+  await Promise.all(backgroundTasks);
+});
+
+test("failed login for an existing account does not perform a response-path audit write", async () => {
+  const salt = base64url(new Uint8Array(16).fill(9));
+  const correctPassword = "A-correct-test-password-123";
+  const material = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(correctPassword + pepper),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    hash: "SHA-256",
+    salt: Buffer.from(salt, "base64url"),
+    iterations: 310000,
+  }, material, 256);
+  const user = {
+    id: "user-wrong-password",
+    email_normalized: "known@example.com",
+    password_hash: base64url(new Uint8Array(bits)),
+    password_salt: salt,
+    password_iterations: 310000,
+    status: "active",
+  };
+  const db = new FakeD1({ user });
+  const response = await worker.fetch(request("/api/auth/login", {
+    email: user.email_normalized,
+    password: "A-wrong-test-password-123",
+  }), { DB: db, PASSWORD_PEPPER: pepper });
+
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error, "Neplatný e-mail nebo heslo.");
+  assert.equal(db.auditRows.length, 0, "failed login must not add a known-account-only D1 round trip");
+});
