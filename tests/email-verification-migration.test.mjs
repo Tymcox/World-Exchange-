@@ -47,3 +47,15 @@ test("recovered historical migrations are present and define the auth foundation
   assert.match(passwordMigration, /ALTER TABLE users ADD COLUMN password_salt TEXT/i);
   assert.match(passwordMigration, /ALTER TABLE users ADD COLUMN password_iterations INTEGER/i);
 });
+
+test("core marketplace migration creates empty marketplace structures before dependent safety migrations", async () => {
+  const core = await readFile(new URL("../migrations/0002_core_marketplace.sql", import.meta.url), "utf8");
+  for (const table of ["categories","sources","listings","bids","offers","orders","payment_records","seller_profiles","listing_media","disputes","country_market_settings"]) {
+    assert.match(core, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\b", "i"));
+  }
+  assert.match(core, /REFERENCES users\\(id\\)/i);
+  assert.match(core, /listing_import TEXT NOT NULL DEFAULT 'not_authorized'/i);
+  assert.match(core, /direct_bidding TEXT NOT NULL DEFAULT 'not_authorized'/i);
+  assert.match(core, /commission_status TEXT NOT NULL DEFAULT 'not_agreed'/i);
+  assert.doesNotMatch(core, /INSERT INTO|UPDATE\\s+sources|DROP TABLE/i);
+});
