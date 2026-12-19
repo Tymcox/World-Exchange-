@@ -349,7 +349,7 @@ test("legacy sessions cannot access the API while the account remains pending", 
 });
 
 
-test("concurrent redemption can activate an account only once", async () => {
+test("concurrent redemption can issue a password setup token only once", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const hash = await tokenHash(token);
   const user = { id: "user-concurrent", email_normalized: "race@example.com", status: "pending" };
@@ -364,7 +364,9 @@ test("concurrent redemption can activate an account only once", async () => {
   ]);
   const statuses = results.map((response) => response.status).sort();
   assert.deepEqual(statuses, [200, 400]);
-  assert.equal(db.users.get(user.id).status, "active");
+  assert.equal(db.users.get(user.id).status, "pending");
+  assert.ok(db.users.get(user.id).email_verified_at);
+  assert.equal(db.passwordSetupTokens.length, 1);
 });
 
 
@@ -478,7 +480,8 @@ test("successful email verification stays successful when the secondary audit wr
 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).ok, true);
-  assert.equal(db.users.get(user.id).status, "active");
+  assert.equal(db.users.get(user.id).status, "pending");
+  assert.ok(db.users.get(user.id).email_verified_at);
 });
 
 
