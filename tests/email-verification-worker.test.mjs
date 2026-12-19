@@ -529,3 +529,43 @@ test("failed login for an existing account does not perform a response-path audi
   assert.equal(db.auditRows.length, 1, "failed login must remain available in the audit trail");
   assert.equal(db.auditRows[0][2], "auth.login_failed");
 });
+
+test("overlength login performs dummy PBKDF2 for both known and unknown email addresses", async () => {
+  const originalDeriveBits = crypto.subtle.deriveBits.bind(crypto.subtle);
+  let derivations = 0;
+  crypto.subtle.deriveBits = async (...args) => {
+    derivations += 1;
+    return originalDeriveBits(...args);
+  };
+  try {
+    const knownUser = {
+      id: "user-overlength",
+      email_normalized: "known-overlength@example.com",
+      password_hash: "not-used-for-overlength",
+      password_salt: base64url(new Uint8Array(16).fill(3)),
+      password_iterations: 310000,
+      status: "active",
+    };
+    const db = new FakeD1({ user: knownUser });
+    const env = { DB: db, PASSWORD_PEPPER: pepper };
+    const tooLongPassword = "x".repeat(129);
+
+    const knownResponse = await worker.fetch(request("/api/auth/login", {
+      email: knownUser.email_normalized,
+      password: tooLongPassword,
+    }), env);
+    assert.equal(knownResponse.status, 401);
+    assert.equal((await knownResponse.json()).error, "Neplatný e-mail nebo heslo.");
+    assert.equal(derivations, 1, "known account must perform dummy PBKDF2 before rejecting");
+
+    const unknownResponse = await worker.fetch(request("/api/auth/login", {
+      email: "unknown-overlength@example.com",
+      password: tooLongPassword,
+    }), env);
+    assert.equal(unknownResponse.status, 401);
+    assert.equal((await unknownResponse.json()).error, "Neplatný e-mail nebo heslo.");
+    assert.equal(derivations, 2, "unknown account must perform the same dummy PBKDF2 work");
+  } finally {
+    crypto.subtle.deriveBits = originalDeriveBits;
+  }
+});
