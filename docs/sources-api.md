@@ -3,7 +3,7 @@
 ## Route
 `GET /api/sources` — public, read-only source registry.
 
-The route is implemented in `workers/sources-api.js`. Integrate it into the existing `world-exchange-api-test` Worker by importing `handleSourcesRequest` and routing GET `/api/sources` to it. It uses the existing D1 binding named `DB`; it does not alter authentication routes or write to the database.
+The route is implemented in `workers/sources-api.js` and is integrated into the API Worker. The Pages Function `functions/api/sources.js` exposes it at the same origin and forwards GET/OPTIONS through the `WOE_API` service binding. The browser uses `/api/sources`; it does not contain a test Worker hostname. The binding target is configured separately for preview and production. The Worker uses the existing D1 binding named `DB`; it does not write to the database.
 
 ## Query parameters
 - `limit`: 1–100, default 20.

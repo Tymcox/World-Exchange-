@@ -35,7 +35,7 @@ renderListings();
 window.addEventListener("woe:language-change", renderListings);
 
 // Live source directory: public, read-only API. No partner trading is initiated here.
-const WOE_SOURCES_API = "https://world-exchange-api-test.safry-jan1986.workers.dev/api/sources";
+const WOE_SOURCES_API = "/api/sources";
 const sourceGrid = document.querySelector("#source-grid");
 const sourceSearch = document.querySelector("#source-search");
 const sourceRegion = document.querySelector("#source-region");
@@ -55,7 +55,11 @@ function sourceLabel(value) {
     auction_house: "Aukční dům",
     marketplace: "Tržiště",
     marketplace_auction: "Aukční tržiště",
+    government_auction: "Vládní aukce",
+    government_procurement: "Veřejné zakázky",
+    real_estate_marketplace: "Realitní tržiště",
     vehicle_auction: "Aukce vozidel",
+    vehicle_marketplace: "Tržiště vozidel",
     stock_exchange: "Akciová burza",
     derivatives_exchange: "Derivátová burza",
     crypto_exchange: "Krypto burza"
@@ -154,3 +158,185 @@ sourceType.addEventListener("change", () => { sourcePage = 1; loadSourceDirector
 sourcePrev.addEventListener("click", () => { if (sourcePage > 1) { sourcePage--; loadSourceDirectory(); } });
 sourceNext.addEventListener("click", () => { if (sourcePage < sourcePages) { sourcePage++; loadSourceDirectory(); } });
 loadSourceDirectory();
+
+
+// Account access uses same-origin Pages Functions proxy; session cookies stay on this site.
+const authDialog = document.querySelector("#auth-dialog");
+const authForm = document.querySelector("#auth-form");
+const authMessage = document.querySelector("#auth-message");
+const authNameWrap = document.querySelector("#auth-name-wrap");
+const authTitle = document.querySelector("#auth-title");
+const authSubmit = document.querySelector("#auth-submit");
+const authHelp = document.querySelector("#auth-help");
+const authAccount = document.querySelector("#auth-account");
+const authAccountLabel = document.querySelector("#auth-account-label");
+let authMode = "login";
+let authBusy = false;
+
+
+const authCopy = {
+  cs: {
+    loginTitle:"Přihlášení", registerTitle:"Vytvořit účet", loginTab:"Přihlásit se", registerTab:"Vytvořit účet",
+    name:"Jméno nebo název firmy", email:"E-mail", password:"Heslo", close:"Zavřít",
+    loginHelp:"Použijte e-mail a heslo ke svému účtu.",
+    registerHelp:"Nejprve ověřte svou e-mailovou adresu. Vlastní heslo si nastavíte bezpečně až po kliknutí na ověřovací odkaz.",
+    footnote:"Nové účty čekají na ověření e-mailu. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.",
+    submitting:"Odesílám…", loginSubmit:"Přihlásit se", registerSubmit:"Vytvořit účet",
+    passwordShort:"Heslo musí mít alespoň 12 znaků.",
+    registrationSent:"Pokud lze účet vytvořit, pošleme instrukce k ověření na uvedenou adresu. ",
+    resend:"Znovu poslat ověřovací e-mail",
+    loginSuccess:"Přihlášení proběhlo úspěšně.", pendingLogin:"Přihlášení proběhlo. Účet čeká na ověření a obchodování není povoleno.",
+    pending:" · čeká na ověření", loggedOut:"Byli jste odhlášeni."
+  },
+  en: {
+    loginTitle:"Log in", registerTitle:"Create account", loginTab:"Log in", registerTab:"Create account",
+    name:"Name or company", email:"Email", password:"Password", close:"Close",
+    loginHelp:"Use your account email and password.",
+    registerHelp:"First verify your email address. You will create your own password securely after opening the verification link.",
+    footnote:"New accounts must verify their email. Trading and bidding stay disabled until the account is activated.",
+    submitting:"Sending…", loginSubmit:"Log in", registerSubmit:"Create account",
+    passwordShort:"Your password must contain at least 12 characters.",
+    registrationSent:"If an account can be created, verification instructions will be sent to this address. ",
+    resend:"Send verification email again",
+    loginSuccess:"You are now signed in.", pendingLogin:"You are signed in, but the account must be verified before trading.",
+    pending:" · awaiting verification", loggedOut:"You have been signed out."
+  },
+  de: {
+    loginTitle:"Anmelden", registerTitle:"Konto erstellen", loginTab:"Anmelden", registerTab:"Konto erstellen",
+    name:"Name oder Firmenname", email:"E-Mail", password:"Passwort", close:"Schließen",
+    loginHelp:"Verwenden Sie Ihre Konto-E-Mail-Adresse und Ihr Passwort.",
+    registerHelp:"Bestätigen Sie zuerst Ihre E-Mail-Adresse. Ihr eigenes Passwort legen Sie sicher erst nach dem Öffnen des Bestätigungslinks fest.",
+    footnote:"Neue Konten müssen ihre E-Mail-Adresse bestätigen. Handel und Gebote bleiben bis zur Aktivierung gesperrt.",
+    submitting:"Wird gesendet…", loginSubmit:"Anmelden", registerSubmit:"Konto erstellen",
+    passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
+    registrationSent:"Wenn ein Konto erstellt werden kann, senden wir die Bestätigungsanweisungen an diese Adresse. ",
+    resend:"Bestätigungs-E-Mail erneut senden",
+    loginSuccess:"Sie sind angemeldet.", pendingLogin:"Sie sind angemeldet, aber das Konto muss vor dem Handel bestätigt werden.",
+    pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
+  }
+};
+function currentAuthCopy() {
+  const locale = document.documentElement.dataset.locale || "cs";
+  return authCopy[locale] || authCopy.cs;
+}
+function applyAuthLanguage() {
+  const t = currentAuthCopy();
+  const registering = authMode === "register";
+  authTitle.textContent = registering ? t.registerTitle : t.loginTitle;
+  document.querySelector("#auth-tab-login").textContent = t.loginTab;
+  document.querySelector("#auth-tab-register").textContent = t.registerTab;
+  authNameWrap.firstChild.nodeValue = t.name;
+  document.querySelector("#auth-email-wrap").firstChild.nodeValue = t.email;
+  document.querySelector("#auth-password-wrap").firstChild.nodeValue = t.password;
+  document.querySelector("#auth-close").setAttribute("aria-label", t.close);
+  authHelp.textContent = registering ? t.registerHelp : t.loginHelp;
+  document.querySelector("#auth-footnote").textContent = t.footnote;
+  authSubmit.textContent = authBusy ? t.submitting : (registering ? t.registerSubmit : t.loginSubmit);
+}
+
+function setAuthMode(mode) {
+  authMode = mode === "register" ? "register" : "login";
+  const registering = authMode === "register";
+  applyAuthLanguage();
+  authNameWrap.hidden = !registering;
+  document.querySelector("#auth-password-wrap").hidden = registering;
+  document.querySelector("#auth-password").required = !registering;
+  document.querySelector("#auth-password").autocomplete = registering ? "off" : "current-password";
+  document.querySelector("#auth-password").minLength = 1;
+  applyAuthLanguage();
+  document.querySelector("#auth-tab-login").classList.toggle("is-active", !registering);
+  document.querySelector("#auth-tab-register").classList.toggle("is-active", registering);
+  authMessage.textContent = "";
+}
+
+function openAuth(mode) {
+  setAuthMode(mode);
+  authForm.reset();
+  authDialog.showModal();
+  document.querySelector("#auth-email").focus();
+}
+
+document.querySelector("#auth-login-open").addEventListener("click", () => openAuth("login"));
+document.querySelector("#auth-register-open").addEventListener("click", () => openAuth("register"));
+document.querySelector("#auth-tab-login").addEventListener("click", () => setAuthMode("login"));
+document.querySelector("#auth-tab-register").addEventListener("click", () => setAuthMode("register"));
+document.querySelector("#auth-close").addEventListener("click", () => authDialog.close());
+authDialog.addEventListener("click", event => {
+  if (event.target === authDialog) authDialog.close();
+});
+
+async function refreshAuthState() {
+  try {
+    const response = await fetch("/api/auth/me", {credentials:"same-origin", headers:{Accept:"application/json"}});
+    if (!response.ok) throw new Error("Session lookup failed");
+    const result = await response.json();
+    if (result.user) {
+      const label = result.user.displayName || result.user.email;
+      authAccountLabel.textContent = result.user.status === "active" ? label : label + currentAuthCopy().pending;
+      authAccount.hidden = false;
+      document.querySelector("#auth-login-open").hidden = true;
+      document.querySelector("#auth-register-open").hidden = true;
+    } else {
+      authAccount.hidden = true;
+      document.querySelector("#auth-login-open").hidden = false;
+      document.querySelector("#auth-register-open").hidden = false;
+    }
+  } catch (error) {
+    console.warn("WOE session check unavailable", error);
+  }
+}
+
+authForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (authBusy) return;
+  const email = document.querySelector("#auth-email").value.trim();
+  const password = document.querySelector("#auth-password").value;
+  const displayName = document.querySelector("#auth-name").value.trim();
+  authBusy = true;
+  authSubmit.disabled = true;
+  applyAuthLanguage();
+  authMessage.textContent = "";
+  try {
+    const response = await fetch("/api/auth/" + authMode, {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify(authMode === "register" ? {email,displayName} : {email,password})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
+    if (authMode === "register") {
+      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().registrationSent));
+      const resendLink = document.createElement("a");
+      resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
+      resendLink.textContent = currentAuthCopy().resend;
+      authMessage.append(resendLink);
+    } else {
+      authMessage.textContent = result.user?.status === "active"
+        ? currentAuthCopy().loginSuccess
+        : currentAuthCopy().pendingLogin;
+    }
+    await refreshAuthState();
+  } catch (error) {
+    authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+  } finally {
+    authBusy = false;
+    authSubmit.disabled = false;
+    applyAuthLanguage();
+  }
+});
+
+document.querySelector("#auth-logout").addEventListener("click", async () => {
+  try {
+    const response = await fetch("/api/auth/logout", {method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});
+    if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
+    await refreshAuthState();
+    showToast(currentAuthCopy().loggedOut);
+  } catch (error) {
+    showToast(error.message || "Odhlášení se nepodařilo.");
+  }
+});
+
+window.addEventListener("woe:language-change", applyAuthLanguage);
+applyAuthLanguage();
+refreshAuthState();
