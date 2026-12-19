@@ -24,7 +24,7 @@ test("registration creates a pending account without an authenticated session", 
 
 test("pending, suspended, and closed accounts cannot log in", () => {
   assert.match(worker, /user\.status !== "active"/);
-  assert.match(worker, /user\\.status !== "active" \\|\\| !user\\.email_verified_at/);
+  assert.ok(worker.includes('user.status !== "active" || !user.email_verified_at'));
 });
 
 test("verification tokens are cryptographically random, hashed, expiring, and single-use", () => {
