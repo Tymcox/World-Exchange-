@@ -39,8 +39,8 @@ test("verification tokens are cryptographically random, hashed, expiring, and si
 
 test("verification and resend routes are wired and rate limited", () => {
   assert.match(worker, /path === "\/api\/auth\/verify-email"/);
-  assert.match(worker, /path === "\/api\/auth\/resend-verification"/);
-  assert.match(worker, /rateLimitPair\(request, env, "verify"/);
+  assert.match(worker, /path === "\/api\/auth\/resend-verification"/);\n  assert.match(worker, /path === "\/api\/auth\/set-password"/);
+  assert.match(worker, /rateLimitPair\(request, env, "verify"/);\n  assert.match(worker, /rateLimitPair\(request, env, "password-setup"/);
   assert.match(worker, /rateLimitPair\(request, env, "resend"/);
   assert.match(worker, /VERIFICATION_RESEND_COOLDOWN_SECONDS = 60/);
 });
@@ -76,12 +76,19 @@ test("resend form remains functional when the verification link is missing or ma
 });
 
 
-test("verification activation revokes all pre-verification sessions before activating the account", () => {
+test("email verification does not activate credentials and instead issues a one-time password setup token", () => {
   const start = worker.indexOf("async function handleVerifyEmail");
   const end = worker.indexOf("async function handleResendVerification", start);
   const verify = worker.slice(start, end);
   assert.match(verify, /DELETE FROM sessions WHERE user_id = \(SELECT user_id FROM email_verification_tokens/);
-  assert.ok(verify.indexOf("DELETE FROM sessions") < verify.indexOf("UPDATE users SET status = 'active'"));
+  assert.match(verify, /INSERT INTO password_setup_tokens/);
+  assert.match(verify, /passwordSetupRequired: true/);
+  assert.doesNotMatch(verify, /UPDATE users SET status = 'active'/);
+  const setupStart = worker.indexOf("async function handleSetPassword");
+  const setupEnd = worker.indexOf("async function handleResendVerification", setupStart);
+  const setup = worker.slice(setupStart, setupEnd);
+  assert.match(setup, /UPDATE users SET password_hash = .*status = 'active'/);
+  assert.match(setup, /password_setup_tokens/);
 });
 
 test("resend and registration delivery run through waitUntil to avoid account-status timing leaks", () => {
@@ -91,6 +98,18 @@ test("resend and registration delivery run through waitUntil to avoid account-st
   assert.match(worker, /ctx\.waitUntil\(registrationTask\)/);
   assert.match(worker, /async fetch\(request, env, ctx\)/);
   assert.match(worker, /handleResendVerification\(request, env, ctx\)/);
+});
+
+test("registration stores no password and login throttling is IP-only", () => {
+  const start = worker.indexOf("async function handleRegister");
+  const end = worker.indexOf("async function handleLogin", start);
+  const register = worker.slice(start, end);
+  assert.match(register, /INSERT INTO users \(id, email_normalized, display_name, status\)/);
+  assert.doesNotMatch(register, /password_hash|password_salt/);
+  const loginEnd = worker.indexOf("async function handleLogout", worker.indexOf("async function handleLogin"));
+  const login = worker.slice(worker.indexOf("async function handleLogin"), loginEnd);
+  assert.match(login, /rateLimit\(request, env, "login"\)/);
+  assert.doesNotMatch(login, /rateLimitPair\(request, env, "login"/);
 });
 
 test("overlength passwords perform dummy PBKDF2 work before the generic login failure", () => {
