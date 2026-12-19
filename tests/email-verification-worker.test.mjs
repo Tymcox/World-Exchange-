@@ -291,6 +291,39 @@ test("mailbox verification issues a one-time password setup token but does not a
   assert.equal(replay.status, 400);
 });
 
+test("concurrent password setup redemptions cannot overwrite the winning password", async () => {
+  const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const user = { id:"user-password-race", email_normalized:"race-password@example.com", status:"pending", email_verified_at:"2026-12-19T00:00:00.000Z", password_hash:null, password_salt:null };
+  const setupRow = { id:"setup-race", user_id:user.id, token_hash:await tokenHash(setupToken), expires_at:"2026-12-20T00:00:00.000Z", created_at:"2026-12-19T00:00:00.000Z", consumed_at:null };
+  const db = new FakeD1({ user, passwordSetupToken:setupRow });
+  const fixedNow = NativeDate.parse("2026-12-19T12:00:00.000Z");
+  const NativeDate = Date;
+  globalThis.Date = class extends NativeDate {
+    constructor(...args) { super(...(args.length ? args : [fixedNow])); }
+    static now() { return fixedNow; }
+  };
+  try {
+    const env = { DB:db, PASSWORD_PEPPER:pepper };
+    const [first, second] = await Promise.all([
+      worker.fetch(request("/api/auth/set-password",{token:setupToken,password:"First-valid-password-123"}),env),
+      worker.fetch(request("/api/auth/set-password",{token:setupToken,password:"Second-valid-password-456"}),env),
+    ]);
+    assert.deepEqual([first.status,second.status].sort(),[200,400]);
+    assert.equal(db.users.get(user.id).status,"active");
+    const winner = db.users.get(user.id).password_hash;
+    const salt = db.users.get(user.id).password_salt;
+    const derive = async (password) => {
+      const material = await crypto.subtle.importKey("raw",new TextEncoder().encode(password+pepper),"PBKDF2",false,["deriveBits"]);
+      const bits = await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:Buffer.from(salt,"base64url"),iterations:310000},material,256);
+      return base64url(new Uint8Array(bits));
+    };
+    assert.ok(winner === await derive("First-valid-password-123") || winner === await derive("Second-valid-password-456"));
+    assert.match(db.passwordSetupTokens[0].consumed_at,/T12:00:00\\.000/);
+  } finally {
+    globalThis.Date = NativeDate;
+  }
+});
+
 test("only the mailbox owner can activate credentials by setting a fresh password", async () => {
   const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const user = { id:"user-password-setup", email_normalized:"owner@example.com", status:"pending", email_verified_at:new Date().toISOString(), password_hash:null, password_salt:null };
