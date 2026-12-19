@@ -16,6 +16,10 @@ on:
       - "workers/world-exchange-api.js"
       - ".github/workflows/email-verification-ci.yml"
 
+push:
+  branches:
+    - feature/listing-drafts
+
 permissions:
   contents: read
 
