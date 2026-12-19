@@ -93,17 +93,17 @@ async function incrementRateLimit(env, bucketKey) {
   ).bind(cleanupWindow).first().catch(() => null);
   if (cleanupGate) {
     const tokenRetentionCutoff = new Date((now - 7 * 86400) * 1000).toISOString();
-    await env.DB.batch([
+    await Promise.all([
       env.DB.prepare(
         "DELETE FROM auth_rate_limits WHERE bucket_key <> '__maintenance__:auth-rate-limit-prune' AND window_started_at < ?",
-      ).bind(now - 86400),
+      ).bind(now - 86400).run().catch(() => {}),
       env.DB.prepare(
         "DELETE FROM email_verification_tokens WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR expires_at < ?",
-      ).bind(tokenRetentionCutoff, tokenRetentionCutoff),
+      ).bind(tokenRetentionCutoff, tokenRetentionCutoff).run().catch(() => {}),
       env.DB.prepare(
         "DELETE FROM password_setup_tokens WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR expires_at < ?",
-      ).bind(tokenRetentionCutoff, tokenRetentionCutoff),
-    ]).catch(() => {});
+      ).bind(tokenRetentionCutoff, tokenRetentionCutoff).run().catch(() => {}),
+    ]);
   }
   return Number(row?.attempts || 0) <= RATE_MAX_ATTEMPTS;
 }
