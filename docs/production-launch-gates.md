@@ -21,10 +21,10 @@ This checklist records release gates, not a claim that production is ready. A ch
 ## Verified GitHub state (2026-12-19)
 
 - PR #11, “Integrate secure account registration and email verification”, remains open and in draft. It is the integration branch; do not merge or deploy it before all review gates are satisfied.
-- PR #13, “Fix authentication timing side channels”, is based on PR #11 head `3938a54273b66e2a513c7b370ef2c616ac34f26e`. Its current head is `0e8a091d31c1324d78ac5014b3db530a35a26eb7` and it remains a draft.
-- PR #13 queues duplicate pending-registration verification delivery with `ctx.waitUntil`, removes the account-specific failed-login audit write from the response path, and adds regression tests for both.
-- Five GitHub Actions workflows completed successfully for PR #13 head `0e8a091d31c1324d78ac5014b3db530a35a26eb7`: main CI, auth proxy CI, Worker API CI, email-verification implementation CI, and migration CI.
-- The latest recorded Codex code review for PR #13 found no unresolved code-review findings. An independent Codex security review has been requested and is still a release gate; do not treat code review as a completed security review.
+- PR #13, “Fix authentication timing side channels”, is based on PR #11 head `3938a54273b66e2a513c7b370ef2c616ac34f26e`. Its current head is `e8f59e65f9557dfce698249b6dfca4051a79b70b` and it remains a draft.
+- PR #13 queues duplicate pending-registration verification delivery with `ctx.waitUntil`, removes the account-specific failed-login audit write from the response path, and adds regression tests for both. The latest hardening also removes synchronous email-delivery waits from all registration/resend fallback paths when `ctx.waitUntil` is unavailable; in that unusual runtime case delivery is best-effort.
+- Five GitHub Actions workflows passed for the earlier PR #13 head `0e8a091d31c1324d78ac5014b3db530a35a26eb7`. For the current head `e8f59e65f9557dfce698249b6dfca4051a79b70b`, all five workflows have been triggered and are still queued or running; do not treat the earlier green run as validation of the latest changes.
+- The latest recorded Codex code review for PR #13 found no unresolved code-review findings. An independent Codex security review has been requested again for the current head `e8f59e65f9557dfce698249b6dfca4051a79b70b` and is still a release gate; do not treat code review as a completed security review.
 - PR #12 is this documentation-only launch-gate checklist. Its branch is `docs/production-launch-gates`.
 
 ## Verified Cloudflare state (read-only inspection, 2026-12-19)
