@@ -162,10 +162,10 @@ test("registration rejects malformed email before scheduling any persistence", (
 
 
 test("successful email verification reveals password setup and keeps its one-time token in memory", () => {
-  assert.match(verificationPage, /typeof result\\.passwordSetupToken !== "string"/);
-  assert.match(verificationPage, /passwordSetupToken = result\\.passwordSetupToken/);
-  assert.match(verificationPage, /passwordForm\\.hidden = false/);
-  assert.match(verificationPage, /passwordForm\\.dataset\\.visible = "true"/);
-  assert.match(verificationPage, /copy\\.passwordPending/);
-  assert.match(verificationPage, /passwordSetupToken = null/);
+  assert.ok(verificationPage.includes('typeof result.passwordSetupToken !== "string"'));
+  assert.ok(verificationPage.includes("passwordSetupToken = result.passwordSetupToken"));
+  assert.ok(verificationPage.includes("passwordForm.hidden = false"));
+  assert.ok(verificationPage.includes('passwordForm.dataset.visible = "true"'));
+  assert.ok(verificationPage.includes("copy.passwordPending"));
+  assert.ok(verificationPage.includes("passwordSetupToken = null"));
 });
