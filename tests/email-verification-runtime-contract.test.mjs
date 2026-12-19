@@ -147,8 +147,7 @@ test("tablet header keeps the signed-in logout control visible", () => {
 
 test("registration rejects malformed email before scheduling any persistence", () => {
   const start = worker.indexOf("async function handleRegister");
-  const end = worker.indexOf("
-async function handleLogin", start);
+  const end = worker.indexOf("\nasync function handleLogin", start);
   const register = worker.slice(start, end);
   assert.ok(register.includes("/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/"));
   assert.ok(register.indexOf("test(email)") < register.indexOf("const registrationTask"));
