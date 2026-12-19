@@ -262,10 +262,9 @@ async function handleVerifyEmail(request, env) {
   }
 
   const now = new Date().toISOString();
-  // consumed_at doubles as a per-request marker. Extra fractional precision
-  // prevents two redemptions in the same millisecond from sharing ownership.
-  const markerNonce = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
-  const consumptionMarker = now.replace(/\.(\d{3})Z$/, (_, millis) => `.${millis}${String(markerNonce).padStart(6, "0")}Z`);
+  // consumed_at doubles as a per-request marker. A random 128-bit fractional
+  // suffix prevents concurrent redemptions from sharing token-consumption ownership.
+  const consumptionMarker = now.replace(/\.(\d{3})Z$/, (_, millis) => `.${millis}${crypto.randomUUID().replace(/-/g, "")}Z`);
   const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const setupTokenHash = await sha256(setupToken);
   const setupExpiresAt = new Date(Date.now() + PASSWORD_SETUP_TTL_SECONDS * 1000).toISOString();
