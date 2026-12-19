@@ -38,12 +38,14 @@ This checklist records verified release gates, not a claim that production is re
 
 - URL: https://github.com/Tymcox/World-Exchange-/pull/14
 - State: open, Draft; stacked on `integration/auth-email-launch`, not targeted at `main`.
-- Current head: `43fbbb3ba77e26742183815809340693c8312d37`; all five GitHub Actions workflows passed on this exact commit.
+- Current head: `b8cac42550be3c2c0fbcb15893d31208648effa0`; verify the five CI workflow results and independent review receipt for this exact SHA before advancing.
 - Adds `POST /api/listings/drafts` for active verified accounts, with bounded validation, category check, per-account/IP rate limiting and an audit event in the same D1 batch.
 - Adds `GET /api/listings/mine`, scoped to the current seller and `status='draft'`, with a hard limit of 50.
 - Adds a responsive seller workspace to the website, localized in Czech, English and German. It creates private drafts and displays only the signed-in seller's drafts; user text is rendered safely as text.
+- Adds a same-origin Pages proxy for seller routes. It allowlists exact paths and methods, validates Origin for writes, forwards the Pages session cookie through `WOE_API`, and enforces a 16 KiB streaming body limit.
+- Requires a non-null persisted `email_verified_at` marker in session lookup, login, draft reads and the draft insert. Migration `0007_reverify_legacy_accounts.sql` moves legacy active accounts without that marker to `pending`, where they can use the existing resend-verification flow.
 - Adds idempotent migration `0006_seed_categories.sql` for six first-party platform categories. It imports no third-party catalogue records.
-- Successful create requests create only `status='draft'` and `source_kind='woe'`. No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
+- No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
 - Draft editing/deletion, image upload/moderation and admin review/publish workflow remain unimplemented.
 - A fresh Codex code/security review was requested for the current PR #14 head; no completed review receipt has been recorded yet.
 
