@@ -254,7 +254,7 @@ test("login rate limiting is IP-scoped and another caller cannot lock a victim b
     body:JSON.stringify({email:user.email_normalized,password}),
   }), {DB:db,PASSWORD_PEPPER:pepper});
   assert.equal(victimLogin.status,200,"another IP must not exhaust the victim's login bucket");
-})
+});
 
 test("mailbox verification issues a one-time password setup token but does not activate the account", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
