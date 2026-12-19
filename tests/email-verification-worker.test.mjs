@@ -295,10 +295,13 @@ test("simultaneous resend requests create and send only one outstanding token", 
       },
     },
   };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
   const responses = await Promise.all([
-    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
-    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env, ctx),
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env, ctx),
   ]);
+  await Promise.all(backgroundTasks);
   assert.deepEqual(responses.map((response) => response.status), [202, 202]);
   assert.equal(db.tokens.length, 1, JSON.stringify({ deliveries, users: [...db.users.values()], rateLimits: [...db.rateLimits.values()] }));
   assert.equal(deliveries, 1, "exactly one email should be delivered");
