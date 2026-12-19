@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleCreateDraftListing } from "../workers/listings-api.js";
+import { handleCreateDraftListing, handleListMyDrafts } from "../workers/listings-api.js";
 
 const activeUser = { id: "seller-1", status: "active" };
 const validListing = {
@@ -24,7 +24,7 @@ function request(body, method = "POST") {
   });
 }
 
-function database({ category = { id: "luxury_goods" }, insertChanges = 1 } = {}) {
+function database({ category = { id: "luxury_goods" }, insertChanges = 1, drafts = [] } = {}) {
   const calls = [];
   return {
     calls,
@@ -36,6 +36,7 @@ function database({ category = { id: "luxury_goods" }, insertChanges = 1 } = {})
           call.values = values;
           return {
             first: async () => category,
+            all: async () => ({ results: drafts }),
           };
         },
       };
@@ -111,4 +112,40 @@ test("listing insert is refused if the account was suspended between session che
   const DB = database({ insertChanges: 0 });
   const response = await handleCreateDraftListing(request(validListing), { DB }, activeUser);
   assert.equal(response.status, 403);
+});
+
+
+test("seller draft list requires an active verified account", async () => {
+  const DB = database();
+  const response = await handleListMyDrafts(
+    new Request("https://example.test/api/listings/mine"),
+    { DB },
+    { id: "pending-1", status: "pending" },
+  );
+  assert.equal(response.status, 401);
+  assert.equal(DB.calls.length, 0);
+});
+
+test("seller draft list is scoped to the current seller and returns only draft fields", async () => {
+  const draft = {
+    id: "draft-1", category_id: "luxury_goods", title: "Private seller draft",
+    description: "Not yet published", country_code: "CZ", region: "South Bohemia",
+    city: "Ceske Budejovice", locale: "cs", currency: "CZK", price_minor: 125000,
+    sale_type: "fixed_price", status: "draft", source_kind: "woe",
+    created_at: "2026-12-19T00:00:00.000Z", updated_at: "2026-12-19T00:00:00.000Z",
+  };
+  const DB = database({ drafts: [draft] });
+  const response = await handleListMyDrafts(
+    new Request("https://example.test/api/listings/mine"),
+    { DB },
+    activeUser,
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.drafts.length, 1);
+  assert.equal(payload.drafts[0].id, "draft-1");
+  assert.equal(payload.drafts[0].status, "draft");
+  assert.match(DB.calls[0].sql, /WHERE seller_id = \? AND status = 'draft'/);
+  assert.deepEqual(DB.calls[0].values, [activeUser.id]);
+  assert.match(DB.calls[0].sql, /LIMIT 50/);
 });
