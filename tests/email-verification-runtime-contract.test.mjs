@@ -125,7 +125,7 @@ test("overlength passwords perform dummy PBKDF2 work before the generic login fa
   const start = worker.indexOf("async function handleLogin");
   const end = worker.indexOf("async function handleLogout", start);
   const login = worker.slice(start, end);
-  assert.match(login, /if \(!user \|\| body\.password\.length > 128 \|\| user\.status !== "active" \|\| !user\.password_hash \|\| !user\.password_salt\) \{[\s\S]*?await derivePassword\(body\.password\.slice\(0, 128\), dummySalt, env\.PASSWORD_PEPPER\)/);
+  assert.match(login, /if \(!user \|\| body\.password\.length > 128 \|\| user\.status !== "active" \|\| !user\.password_hash \|\| !user\.password_salt \|\| !user\.email_verified_at\) \{[\s\S]*?await derivePassword\(body\.password\.slice\(0, 128\), dummySalt, env\.PASSWORD_PEPPER\)/);
 });
 
 test("registration exposes a resend link and the verification page pre-fills the email", () => {
