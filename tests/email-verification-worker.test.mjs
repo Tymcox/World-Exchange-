@@ -240,7 +240,7 @@ test("login rate limiting is IP-scoped and another caller cannot lock a victim b
   const password = "A-correct-test-password-456";
   const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password + pepper), "PBKDF2", false, ["deriveBits"]);
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(salt, "base64url"), iterations: 310000 }, material, 256);
-  const user = { id:"user-login-throttle", email_normalized:"victim@example.com", password_hash:base64url(new Uint8Array(bits)), password_salt:salt, password_iterations:310000, status:"active" };
+  const user = { id:"user-login-throttle", email_normalized:"victim@example.com", password_hash:base64url(new Uint8Array(bits)), password_salt:salt, password_iterations:310000, status:"active", email_verified_at:new Date().toISOString() };
   const db = new FakeD1({ user });
   for (let n=0;n<10;n++) {
     const response = await worker.fetch(new Request("https://api.example/api/auth/login", {
@@ -589,6 +589,7 @@ test("failed login for an existing account does not perform a response-path audi
     password_salt: salt,
     password_iterations: 310000,
     status: "active",
+    email_verified_at: new Date().toISOString(),
   };
   const db = new FakeD1({ user });
   const originalPrepare = db.prepare.bind(db);
@@ -637,6 +638,7 @@ test("overlength login performs dummy PBKDF2 for both known and unknown email ad
       password_salt: base64url(new Uint8Array(16).fill(3)),
       password_iterations: 310000,
       status: "active",
+      email_verified_at: new Date().toISOString(),
     };
     const db = new FakeD1({ user: knownUser });
     const env = { DB: db, PASSWORD_PEPPER: pepper };
