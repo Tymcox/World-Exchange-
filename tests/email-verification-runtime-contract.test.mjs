@@ -9,7 +9,8 @@ const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8")
 
 test("registration creates a pending account without an authenticated session", () => {
   const start = worker.indexOf("async function handleRegister");
-  const end = worker.indexOf("\nasync function handleLogin", start);
+  const end = worker.indexOf("
+async function handleLogin", start);
   const register = worker.slice(start, end);
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
   assert.match(register, /const registrationTask = \(async \(\) => \{/);
@@ -39,8 +40,10 @@ test("verification tokens are cryptographically random, hashed, expiring, and si
 
 test("verification and resend routes are wired and rate limited", () => {
   assert.match(worker, /path === "\/api\/auth\/verify-email"/);
-  assert.match(worker, /path === "\/api\/auth\/resend-verification"/);\n  assert.match(worker, /path === "\/api\/auth\/set-password"/);
-  assert.match(worker, /rateLimitPair\(request, env, "verify"/);\n  assert.match(worker, /rateLimitPair\(request, env, "password-setup"/);
+  assert.match(worker, /path === "\/api\/auth\/resend-verification"/);
+  assert.match(worker, /path === "\/api\/auth\/set-password"/);
+  assert.match(worker, /rateLimitPair\(request, env, "verify"/);
+  assert.match(worker, /rateLimitPair\(request, env, "password-setup"/);
   assert.match(worker, /rateLimitPair\(request, env, "resend"/);
   assert.match(worker, /VERIFICATION_RESEND_COOLDOWN_SECONDS = 60/);
 });
@@ -145,7 +148,8 @@ test("tablet header keeps the signed-in logout control visible", () => {
 
 test("registration rejects malformed email before scheduling any persistence", () => {
   const start = worker.indexOf("async function handleRegister");
-  const end = worker.indexOf("\nasync function handleLogin", start);
+  const end = worker.indexOf("
+async function handleLogin", start);
   const register = worker.slice(start, end);
   assert.ok(register.includes("/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/"));
   assert.ok(register.indexOf("test(email)") < register.indexOf("const registrationTask"));
