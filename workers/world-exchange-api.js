@@ -283,7 +283,7 @@ async function handleResendVerification(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
-  if (typeof body?.email !== "string" || body.email.length > 254) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
 
@@ -321,7 +321,7 @@ async function handleRegister(request, env, ctx) {
   const password = body.password;
   const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : null;
 
-  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: "Zadejte platnou e-mailovou adresu." }, 400);
   }
   if (password.length < 12 || password.length > 128) {
