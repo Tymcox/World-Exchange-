@@ -20,14 +20,14 @@ This checklist records verified release gates, not a claim that production is re
 
 ## Verified GitHub state (2026-12-19)
 
-- PR #11, “Integrate secure account registration and email verification”, is open, unmerged and explicitly in draft. Its current head is `06e9b22c99b390c978cae2f8864136fbcf33803c`; base is `main`. Do not merge or deploy before all review gates are satisfied.
+- PR #11, “Integrate secure account registration and email verification”, is open, unmerged and explicitly in draft. Its current head is `b75ab0ee575dc46db263dc3e97e3dc7aab316e61`; base is `main`. Do not merge or deploy before all review gates are satisfied.
 - PR #13, “Fix authentication timing side channels”, is closed and merged into PR #11's integration branch, not into `main`. Its head was `aa9471ce583935f0f5d77f7f106e1481448e0482`; merge commit is `06e9b22c99b390c978cae2f8864136fbcf33803c`.
 - All five GitHub Actions workflows passed for the exact PR #13 head `aa9471ce583935f0f5d77f7f106e1481448e0482`. This confirms CI only, not security approval.
 - The integration Worker source now queues the account lookup and verification delivery in a background task for both new and duplicate registration attempts, with `ctx.waitUntil` when available. However, the current review thread for duplicate-registration timing remains unresolved; require a fresh reviewer decision and regression-test confirmation before closing the gate.
 - The failed-login audit is retained asynchronously via `ctx.waitUntil`; the earlier review finding is outdated after the PR #13 change.
 - Session revocation during email verification and the global `[hidden]` CSS rule have code/test evidence in the integration branch. Earlier review comments for those items are resolved.
 - Older review threads for resend recovery, overlength login timing, and resend timing are marked outdated. Re-check the current code and tests during the fresh review; do not treat an outdated thread alone as proof that the underlying behavior is safe.
-- A fresh independent security review has been requested against PR #11's exact current head `06e9b22c99b390c978cae2f8864136fbcf33803c`; no completed review receipt is recorded yet.
+- A fresh independent code and security review has been requested against PR #11's exact current head `b75ab0ee575dc46db263dc3e97e3dc7aab316e61`; no completed review receipt is recorded yet. A new regression test now explicitly counts dummy PBKDF2 derivations for both known and unknown accounts on overlength login attempts; CI is running for this exact head.
 - PR #12 is this documentation-only launch-gate checklist. It remains open and in draft.
 
 ## Verified Cloudflare state (read-only inspection, 2026-12-19)
