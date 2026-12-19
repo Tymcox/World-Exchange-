@@ -49,7 +49,7 @@ function optionalText(value, maxLength) {
  */
 export async function handleCreateDraftListing(request, env, user) {
   if (request.method !== "POST") return listingJson({ error: "Method not allowed" }, 405);
-  if (!user || user.status !== "active") return listingJson({ error: "Active verified account required" }, 401);
+  if (!user || user.status !== "active" || !user.email_verified_at) return listingJson({ error: "Active verified account required" }, 401);
   if (!env.DB) return listingJson({ error: "Listing database is not configured" }, 503);
 
   const parsed = await readListingBody(request);
@@ -92,7 +92,7 @@ export async function handleCreateDraftListing(request, env, user) {
   try {
     const results = await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO listings (id, seller_id, category_id, title, description, country_code, region, city, locale, currency, price_minor, sale_type, status, source_kind, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'woe', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ? AND status = 'active') AND EXISTS (SELECT 1 FROM categories WHERE id = ? AND active = 1)",
+        "INSERT INTO listings (id, seller_id, category_id, title, description, country_code, region, city, locale, currency, price_minor, sale_type, status, source_kind, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'woe', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL) AND EXISTS (SELECT 1 FROM categories WHERE id = ? AND active = 1)",
       ).bind(id, user.id, categoryId, title, description, countryCode, region, city, locale, currency, priceMinor, saleType, createdAt, createdAt, user.id, categoryId),
       env.DB.prepare(
         "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) SELECT ?, ?, 'listing.draft_created', 'listing', ?, ?, ? WHERE changes() = 1",
@@ -122,7 +122,7 @@ export async function handleCreateDraftListing(request, env, user) {
  */
 export async function handleListMyDrafts(request, env, user) {
   if (request.method !== "GET") return listingJson({ error: "Method not allowed" }, 405);
-  if (!user || user.status !== "active") return listingJson({ error: "Active verified account required" }, 401);
+  if (!user || user.status !== "active" || !user.email_verified_at) return listingJson({ error: "Active verified account required" }, 401);
   if (!env.DB) return listingJson({ error: "Listing database is not configured" }, 503);
 
   try {
