@@ -238,9 +238,7 @@ async function handleVerifyEmail(request, env) {
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
   const token = typeof body?.token === "string" ? body.token : "";
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
-    return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
-  }
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
 
   const tokenHash = await sha256(token);
   if (!(await rateLimitPair(request, env, "verify", tokenHash))) {
@@ -248,35 +246,60 @@ async function handleVerifyEmail(request, env) {
   }
 
   const now = new Date().toISOString();
+  const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const setupTokenHash = await sha256(setupToken);
+  const setupExpiresAt = new Date(Date.now() + PASSWORD_SETUP_TTL_SECONDS * 1000).toISOString();
   const results = await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')",
-    ).bind(now, tokenHash, now),
-    env.DB.prepare(
-      "DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)",
-    ).bind(tokenHash, now),
-    env.DB.prepare(
-      "UPDATE users SET status = 'active', email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)",
-    ).bind(now, tokenHash, now),
+    env.DB.prepare("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NULL)").bind(now, tokenHash, now),
+    env.DB.prepare("UPDATE users SET email_verified_at = ? WHERE status = 'pending' AND email_verified_at IS NULL AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(now, tokenHash, now),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, now),
+    env.DB.prepare("DELETE FROM password_setup_tokens WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) AND consumed_at IS NULL").bind(tokenHash, now),
+    env.DB.prepare("INSERT INTO password_setup_tokens (id, user_id, token_hash, expires_at, created_at) SELECT ?, user_id, ?, ?, ? FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at = ?)").bind(crypto.randomUUID(), setupTokenHash, setupExpiresAt, now, tokenHash, now, now),
   ]);
 
-  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[2]?.meta?.changes || 0) !== 1) {
+  if (Number(results?.[0]?.meta?.changes || 0) !== 1 ||
+      Number(results?.[1]?.meta?.changes || 0) !== 1 ||
+      Number(results?.[4]?.meta?.changes || 0) !== 1) {
     return json({ error: "Odkaz není platný nebo již vypršel." }, 400);
   }
 
-  const user = await env.DB.prepare(
-    "SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) LIMIT 1",
-  ).bind(tokenHash, now).first();
+  const user = await env.DB.prepare("SELECT id FROM users WHERE id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND created_at = ?) LIMIT 1").bind(setupTokenHash, now).first();
   if (user) {
-    try {
-      await audit(env, user.id, "account.email_verified", "user", user.id);
-    } catch {
-      // Activation is already committed. Do not report verification failure
-      // merely because the secondary audit write is temporarily unavailable.
-      console.error("WOE verification audit write failed");
-    }
+    try { await audit(env, user.id, "account.email_verified", "user", user.id); }
+    catch { console.error("WOE verification audit write failed"); }
   }
-  return json({ ok: true, notice: "E-mail byl ověřen. Nyní se můžete přihlásit." });
+  return json({ ok: true, passwordSetupRequired: true, passwordSetupToken: setupToken, notice: "E-mail byl ověřen. Nyní si nastavte vlastní heslo." });
+}
+
+const PASSWORD_SETUP_TTL_SECONDS = 15 * 60;
+
+async function handleSetPassword(request, env) {
+  const parsed = await parseAuthBody(request);
+  if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
+  const body = parsed.body;
+  const token = typeof body?.token === "string" ? body.token : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token) || password.length < 12 || password.length > 128) {
+    return json({ error: "Odkaz nebo heslo není platné. Heslo musí mít 12 až 128 znaků." }, 400);
+  }
+  const tokenHash = await sha256(token);
+  if (!(await rateLimitPair(request, env, "password-setup", tokenHash))) {
+    return json({ error: "Příliš mnoho pokusů. Ověřte e-mail znovu." }, 429);
+  }
+
+  const dummySalt = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  await derivePassword("registration-response-work", dummySalt, env.PASSWORD_PEPPER);
+  const now = new Date().toISOString();
+  const results = await env.DB.batch([
+    env.DB.prepare("UPDATE password_setup_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NOT NULL)").bind(now, tokenHash, now),
+    env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ?, status = 'active' WHERE status = 'pending' AND email_verified_at IS NOT NULL AND id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(passwordHash, salt, PASSWORD_ITERATIONS, tokenHash, now),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, now),
+    env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) SELECT ?, user_id, 'account.password_set', 'user', user_id, '{}', ? FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'active')").bind(crypto.randomUUID(), now, tokenHash, now),
+  ]);
+  if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[1]?.meta?.changes || 0) !== 1) {
+    return json({ error: "Odkaz pro nastavení hesla není platný nebo již vypršel. Ověřte e-mail znovu." }, 400);
+  }
+  return json({ ok: true, notice: "Heslo bylo nastaveno. Nyní se můžete přihlásit." });
 }
 
 async function handleResendVerification(request, env, ctx) {
@@ -313,20 +336,16 @@ async function handleRegister(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
-  if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
+  if (!body || typeof body.email !== "string") {
     return json({ error: "Vyplňte e-mail a heslo." }, 400);
   }
 
   const email = body.email.trim().toLowerCase();
-  const password = body.password;
   const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : null;
 
   if (typeof body?.email !== "string" || body.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: "Zadejte platnou e-mailovou adresu." }, 400);
-  }
-  if (password.length < 12 || password.length > 128) {
-    return json({ error: "Heslo musí mít 12 až 128 znaků." }, 400);
   }
   if (!(await rateLimitPair(request, env, "register", email))) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
@@ -343,8 +362,8 @@ async function handleRegister(request, env, ctx) {
     try {
       await env.DB.batch([
         env.DB.prepare(
-          "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
-        ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName),
+          "INSERT INTO users (id, email_normalized, display_name, status) VALUES (?, ?, ?, 'pending')",
+        ).bind(userId, email, displayName),
         env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)").bind(userId, displayName),
         env.DB.prepare(
           "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -375,7 +394,8 @@ async function handleLogin(request, env, ctx) {
     return json({ error: "Zkontrolujte přihlašovací údaje." }, 400);
   }
   const email = body.email.trim().toLowerCase();
-  if (!(await rateLimitPair(request, env, "login", email))) {
+  // IP-only blocking prevents an attacker from locking a victim out by email.
+  if (!(await rateLimit(request, env, "login"))) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
@@ -383,15 +403,13 @@ async function handleLogin(request, env, ctx) {
     "SELECT id, email_normalized AS email, password_hash, password_salt, password_iterations, status FROM users WHERE email_normalized = ? LIMIT 1",
   ).bind(email).first();
 
-  if (!user) {
+  if (!user || body.password.length > 128 || user.status !== "active" || !user.password_hash || !user.password_salt) {
     const dummySalt = base64url(new Uint8Array(16));
     await derivePassword(body.password.slice(0, 128), dummySalt, env.PASSWORD_PEPPER);
-    return json({ error: "Neplatný e-mail nebo heslo." }, 401);
-  }
-
-  if (body.password.length > 128) {
-    const dummySalt = base64url(new Uint8Array(16));
-    await derivePassword(body.password.slice(0, 128), dummySalt, env.PASSWORD_PEPPER);
+    if (user) {
+      const auditTask = audit(env, user.id, "auth.login_failed", "user", user.id).catch(() => {});
+      if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(auditTask);
+    }
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
@@ -574,6 +592,7 @@ export default {
       if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);
       if (request.method === "POST" && path === "/api/auth/verify-email") return await handleVerifyEmail(request, env);
+      if (request.method === "POST" && path === "/api/auth/set-password") return await handleSetPassword(request, env);
       if (request.method === "POST" && path === "/api/auth/resend-verification") return await handleResendVerification(request, env, ctx);
       if (request.method === "GET" && path === "/api/auth/me") {
         const user = await currentUser(request, env);
