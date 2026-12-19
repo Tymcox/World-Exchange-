@@ -42,7 +42,7 @@ This checklist records verified release gates, not a claim that production is re
 - It validates bounded input, checks an active category, applies per-account/IP rate limiting, and writes the private draft and audit event in one D1 batch.
 - Successful requests create only \`status='draft'\` and \`source_kind='woe'\`. This endpoint does not publish listings, accept bids, import partner content, create orders or start payments.
 - The seller UI, draft management, media upload, moderation and publish workflow are not implemented yet.
-- All five CI workflows passed on the earlier PR #14 head \`09e47aabbd984472954f7cf11304593ba903356b\`. The current head \`0cbff5050ad5b522789360b3887490fcc71a5a3b\` has a new CI run; verify its final result before treating the PR as green.
+- All five CI workflows passed on the current PR #14 head `0cbff5050ad5b522789360b3887490fcc71a5a3`.
 - A Codex review was requested for the current PR #14 head; no completed review receipt has been recorded yet.
 
 ### Related history
