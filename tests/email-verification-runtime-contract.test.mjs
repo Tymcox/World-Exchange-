@@ -159,3 +159,13 @@ test("registration rejects malformed email before scheduling any persistence", (
   assert.ok(register.includes("/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/"));
   assert.ok(register.indexOf("test(email)") < register.indexOf("const registrationTask"));
 });
+
+
+test("successful email verification reveals password setup and keeps its one-time token in memory", () => {
+  assert.match(verificationPage, /typeof result\\.passwordSetupToken !== "string"/);
+  assert.match(verificationPage, /passwordSetupToken = result\\.passwordSetupToken/);
+  assert.match(verificationPage, /passwordForm\\.hidden = false/);
+  assert.match(verificationPage, /passwordForm\\.dataset\\.visible = "true"/);
+  assert.match(verificationPage, /copy\\.passwordPending/);
+  assert.match(verificationPage, /passwordSetupToken = null/);
+});
