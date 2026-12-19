@@ -106,10 +106,12 @@ test("verification email points to a localized page that posts the token and rem
 });
 test("email verification token is not redeemed until the visitor explicitly clicks", () => {
   assert.match(verificationPage, /<button id="verifyButton" type="button" hidden>/);
-  assert.match(verificationPage, /verifyButton\\.addEventListener\\("click"/);
+  const clickHandler = verificationPage.indexOf('verifyButton.addEventListener("click"');
+  const redeemCall = verificationPage.indexOf('fetch("/api/auth/verify-email"');
+  assert.notEqual(clickHandler, -1, "verification requires an explicit click handler");
+  assert.ok(redeemCall > clickHandler, "token redemption must be inside the click handler");
   assert.match(verificationPage, /Do not redeem on page load/);
   assert.match(verificationPage, /Only that user action submits it/);
-  assert.doesNotMatch(verificationPage, /fetch\\("\\/api\\/auth\\/verify-email",\\s*\\{/);
 });
 
 test("resend form remains functional when the verification link is missing or malformed", () => {
