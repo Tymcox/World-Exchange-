@@ -123,3 +123,11 @@ test("tablet header keeps the signed-in logout control visible", () => {
   assert.match(styles, /#auth-login-open,\.language\{display:none\}/);
   assert.doesNotMatch(styles, /\.header-actions \.button-quiet,\.language\{display:none\}/);
 });
+
+test("registration rejects malformed email before scheduling any persistence", () => {
+  const start = worker.indexOf("async function handleRegister");
+  const end = worker.indexOf("\nasync function handleLogin", start);
+  const register = worker.slice(start, end);
+  assert.ok(register.includes("/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/"));
+  assert.ok(register.indexOf("test(email)") < register.indexOf("const registrationTask"));
+});
