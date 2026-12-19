@@ -10,6 +10,7 @@ on:
       - "verify-email.html"
       - "docs/email-verification.md"
       - "migrations/0005_email_verification.sql"
+      - "migrations/0008_password_setup_after_verification.sql"
       - "migrations/0009_legacy_account_reverification.sql"
       - "tests/email-verification-runtime-contract.test.mjs"
       - "tests/email-verification-worker.test.mjs"
