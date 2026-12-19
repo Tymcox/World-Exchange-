@@ -1,3 +1,29 @@
+# Verified deployment update — 2026-12-19
+
+This current-state note supersedes older environment/deployment statements later in this document wherever they conflict. The older sections remain as implementation history and design contract.
+
+- The reviewed integration branch is deployed to an isolated Cloudflare Pages preview at `https://121acf7a.world-of-exchange.pages.dev`.
+- Preview `WOE_API` targets `world-exchange-api-staging`, which uses only `world-exchange-test` D1 and a private service binding to `world-of-exchange-email-delivery-test`.
+- The production D1 database has been initialized from the reviewed migration chain through `0009_legacy_account_reverification.sql`. A Time Travel bookmark was captured first. It currently has zero users and sessions.
+- The 335 public source catalogue records were copied into production with every row still research-only and with imports, direct bidding, and commissions unauthorized.
+- Separate production API and Resend adapter Workers are deployed. Both have public workers.dev and preview URLs disabled. The API Worker binds only to production D1 and its private delivery adapter.
+- Staging and production adapter Workers are fail-closed until a real `RESEND_API_KEY` and `EMAIL_FROM` on a verified sender domain are configured. No real email has been sent.
+- `APP_ORIGIN` is configured on the API Workers. The production Pages binding has not been changed; production Pages still points to the legacy test Worker until release checks are complete.
+- The preferred `worldofexchange.com` domain is registered at GoDaddy and listed for sale. It is not available for normal registration. No substitute domain has been purchased and no DNS zone is connected.
+- No production Pages deployment, custom domain, payment, partner integration, external listing import, or live bidding has been activated.
+
+The production D1 migration chain was applied only after confirming the target database was empty and capturing a Time Travel bookmark. Migration 0009 therefore revoked no users or sessions. The source catalogue copy contained no user or transaction data.
+
+## Remaining release dependencies
+
+1. Obtain a domain the project can legally use, then connect its DNS to Cloudflare and publish the exact SPF/DKIM records Resend provides.
+2. Create/authorize the Resend account and a domain-scoped sending-only API key; set it as the `RESEND_API_KEY` Cloudflare secret on the production adapter and set `EMAIL_FROM` to an address on the verified domain.
+3. Run a real end-to-end verification email test using an explicitly controlled test mailbox; confirm delivery, expiry, replay rejection, and password setup.
+4. Switch production Pages to the production API only after preview and production-origin checks pass.
+5. Keep payments, external source imports, live bidding, and commissions disabled until their legal, contractual, security, and operational prerequisites are independently verified.
+
+---
+
 # Email verification: implementation contract
 
 ## Current verified behavior
