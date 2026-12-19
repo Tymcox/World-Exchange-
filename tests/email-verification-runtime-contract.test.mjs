@@ -31,7 +31,7 @@ test("sessions and login require the persisted email verification marker", () =>
 
 test("pending, suspended, and closed accounts cannot log in", () => {
   assert.match(worker, /user\.status !== "active"/);
-  assert.match(worker, /if \(!safeEqual\(candidate, user\.password_hash\) \|\| user\.status !== "active"\)/);
+  assert.ok(worker.includes('user.status !== "active" || !user.email_verified_at'));
 });
 
 test("verification tokens are cryptographically random, hashed, expiring, and single-use", () => {
@@ -169,6 +169,13 @@ test("account dialog localizes its dynamic copy in all supported locales", () =>
 test("tablet header keeps the signed-in logout control visible", () => {
   assert.match(styles, /#auth-login-open,\.language\{display:none\}/);
   assert.doesNotMatch(styles, /\.header-actions \.button-quiet,\.language\{display:none\}/);
+});
+
+test("legacy users receive a generic email re-verification recovery link after login failure", () => {
+  assert.match(app, /loginRecovery/);
+  assert.match(app, /error\.status = response\.status/);
+  assert.match(app, /authMode === "login" && error\.status === 401/);
+  assert.match(app, /verify-email\.html\?email=/);
 });
 
 test("registration rejects malformed email before scheduling any persistence", () => {

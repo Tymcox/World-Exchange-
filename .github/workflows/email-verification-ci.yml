@@ -7,8 +7,12 @@ on:
       - "migrations/0002_add_password_derivation_columns.sql"
       - "migrations/0002_core_marketplace.sql"
       - "migrations/0005_email_verification.sql"
+      - "migrations/0006_seed_categories.sql"
+      - "migrations/0007_reverify_legacy_accounts.sql"
       - "docs/email-verification.md"
       - "tests/email-verification-migration.test.mjs"
+      - "tests/category-seed-migration.test.mjs"
+      - "tests/legacy-email-reverification-migration.test.mjs"
       - "workers/world-exchange-api.js"
       - ".github/workflows/email-verification-ci.yml"
 
@@ -26,4 +30,4 @@ jobs:
         with:
           node-version: 22
       - name: Run email verification migration contract tests
-        run: node --test tests/email-verification-migration.test.mjs
+        run: node --test tests/email-verification-migration.test.mjs tests/category-seed-migration.test.mjs tests/legacy-email-reverification-migration.test.mjs

@@ -92,7 +92,28 @@
       <article class="mode-card"><div class="mode-number">03</div><div class="mode-symbol">✦</div><h3>WOE AUCTIONS</h3><p>Vlastní aukce pořádané přímo na WORLD OF EXCHANGE. Vlastní pravidla, ověřené nabídky a auditovatelná historie.</p><span class="mode-status">VLASTNÍ AUKČNÍ SYSTÉM</span></article>
     </div></div></section>
 
-    <section class="seller-section section-wrap" id="sell"><div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.</p><button class="button button-gold" data-toast="Partnerský program připravujeme pro další etapu.">Chci se stát partnerem <span>→</span></button></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div></section>
+    <section class="seller-section section-wrap" id="sell">
+      <div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Vytvořte nabídku, uložte ji jako soukromý koncept a připravte ji k pozdější kontrole. Zatím se nic nezveřejňuje.</p></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div>
+      <div class="seller-login-hint" id="seller-login-hint"><strong id="seller-login-title">Nejprve se přihlaste a ověřte e-mail.</strong><p id="seller-login-text">Vytváření konceptů je dostupné pouze aktivním, ověřeným účtům. Přihlášení najdete v horní části stránky.</p></div>
+      <div class="seller-workspace" id="seller-workspace" hidden>
+        <div class="seller-workspace-head"><div><div class="eyebrow dark-eyebrow">SELLER WORKSPACE</div><h3 id="seller-form-title">Vytvořit koncept nabídky</h3><p id="seller-form-help">Vyplňte základní údaje. Koncept zůstane soukromý a nebude zveřejněn.</p></div><span class="seller-private-badge" id="seller-private-badge">SOUKROMÝ KONCEPT</span></div>
+        <form id="seller-listing-form">
+          <div class="seller-form-grid">
+            <label class="seller-field seller-field-wide"><span id="seller-label-title">Název nabídky</span><input id="seller-title" name="title" type="text" minlength="5" maxlength="120" required></label>
+            <label class="seller-field seller-field-wide"><span id="seller-label-description">Popis nabídky</span><textarea id="seller-description" name="description" minlength="20" maxlength="5000" rows="4" required></textarea></label>
+            <label class="seller-field"><span id="seller-label-category">Kategorie</span><select id="seller-category" name="categoryId" required><option value="collectibles">Sběratelství</option><option value="gemstones">Drahokamy</option><option value="industrial_equipment">Průmyslové vybavení</option><option value="luxury_goods">Luxusní zboží</option><option value="minerals_specimens">Minerály a vzorky</option><option value="vehicles">Vozidla</option></select></label>
+            <label class="seller-field"><span id="seller-label-sale-type">Typ nabídky</span><select id="seller-sale-type" name="saleType" required><option value="fixed_price">Pevná cena</option><option value="auction">Aukce (zatím pouze koncept)</option><option value="make_offer">Nabídka kupujícího</option></select></label>
+            <label class="seller-field"><span id="seller-label-price">Cena</span><input id="seller-price" name="price" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" required></label>
+            <label class="seller-field"><span id="seller-label-currency">Měna</span><select id="seller-currency" name="currency"><option value="CZK">CZK</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+            <label class="seller-field"><span id="seller-label-country">Země (kód)</span><input id="seller-country" name="countryCode" type="text" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" value="CZ" required></label>
+            <label class="seller-field"><span id="seller-label-region">Region / kraj</span><input id="seller-region" name="region" type="text" maxlength="100"></label>
+            <label class="seller-field"><span id="seller-label-city">Město</span><input id="seller-city" name="city" type="text" maxlength="100"></label>
+          </div>
+          <div class="seller-form-actions"><button class="button button-gold" id="seller-submit" type="submit">Uložit soukromý koncept</button><button class="button button-quiet seller-cancel-edit" id="seller-cancel-edit" type="button" hidden>Zrušit úpravy</button><p class="seller-form-message" id="seller-form-message" role="status" aria-live="polite"></p></div>
+        </form>
+        <div class="seller-drafts"><div class="seller-drafts-head"><h3 id="seller-drafts-title">Moje koncepty</h3><button class="button button-quiet seller-refresh" id="seller-refresh" type="button">Obnovit</button></div><div class="seller-drafts-grid" id="seller-drafts-grid" aria-live="polite"></div><p class="seller-drafts-empty" id="seller-drafts-empty">Zatím nemáte žádné uložené koncepty.</p></div>
+      </div>
+    </section>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a><span>© 2026 WORLD OF EXCHANGE</span><span>Globální tržiště. Lokální pravidla. Férový obchod.</span></footer>
   <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
