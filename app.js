@@ -179,7 +179,7 @@ const authCopy = {
     loginTitle:"Přihlášení", registerTitle:"Vytvořit účet", loginTab:"Přihlásit se", registerTab:"Vytvořit účet",
     name:"Jméno nebo název firmy", email:"E-mail", password:"Heslo", close:"Zavřít",
     loginHelp:"Použijte e-mail a heslo ke svému účtu.",
-    registerHelp:"Heslo musí mít alespoň 12 znaků. Po registraci bude účet čekat na ověření.",
+    registerHelp:"Nejprve ověřte svou e-mailovou adresu. Vlastní heslo si nastavíte bezpečně až po kliknutí na ověřovací odkaz.",
     footnote:"Nové účty čekají na ověření e-mailu. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.",
     submitting:"Odesílám…", loginSubmit:"Přihlásit se", registerSubmit:"Vytvořit účet",
     passwordShort:"Heslo musí mít alespoň 12 znaků.",
@@ -192,7 +192,7 @@ const authCopy = {
     loginTitle:"Log in", registerTitle:"Create account", loginTab:"Log in", registerTab:"Create account",
     name:"Name or company", email:"Email", password:"Password", close:"Close",
     loginHelp:"Use your account email and password.",
-    registerHelp:"Your password must contain at least 12 characters. Your account will need email verification.",
+    registerHelp:"First verify your email address. You will create your own password securely after opening the verification link.",
     footnote:"New accounts must verify their email. Trading and bidding stay disabled until the account is activated.",
     submitting:"Sending…", loginSubmit:"Log in", registerSubmit:"Create account",
     passwordShort:"Your password must contain at least 12 characters.",
@@ -205,7 +205,7 @@ const authCopy = {
     loginTitle:"Anmelden", registerTitle:"Konto erstellen", loginTab:"Anmelden", registerTab:"Konto erstellen",
     name:"Name oder Firmenname", email:"E-Mail", password:"Passwort", close:"Schließen",
     loginHelp:"Verwenden Sie Ihre Konto-E-Mail-Adresse und Ihr Passwort.",
-    registerHelp:"Das Passwort muss mindestens 12 Zeichen enthalten. Ihr Konto muss anschließend per E-Mail bestätigt werden.",
+    registerHelp:"Bestätigen Sie zuerst Ihre E-Mail-Adresse. Ihr eigenes Passwort legen Sie sicher erst nach dem Öffnen des Bestätigungslinks fest.",
     footnote:"Neue Konten müssen ihre E-Mail-Adresse bestätigen. Handel und Gebote bleiben bis zur Aktivierung gesperrt.",
     submitting:"Wird gesendet…", loginSubmit:"Anmelden", registerSubmit:"Konto erstellen",
     passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
@@ -239,8 +239,10 @@ function setAuthMode(mode) {
   const registering = authMode === "register";
   applyAuthLanguage();
   authNameWrap.hidden = !registering;
-  document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
-  document.querySelector("#auth-password").minLength = registering ? 12 : 1;
+  document.querySelector("#auth-password-wrap").hidden = registering;
+  document.querySelector("#auth-password").required = !registering;
+  document.querySelector("#auth-password").autocomplete = registering ? "off" : "current-password";
+  document.querySelector("#auth-password").minLength = 1;
   applyAuthLanguage();
   document.querySelector("#auth-tab-login").classList.toggle("is-active", !registering);
   document.querySelector("#auth-tab-register").classList.toggle("is-active", registering);
@@ -290,10 +292,6 @@ authForm.addEventListener("submit", async event => {
   const email = document.querySelector("#auth-email").value.trim();
   const password = document.querySelector("#auth-password").value;
   const displayName = document.querySelector("#auth-name").value.trim();
-  if (authMode === "register" && password.length < 12) {
-    authMessage.textContent = currentAuthCopy().passwordShort;
-    return;
-  }
   authBusy = true;
   authSubmit.disabled = true;
   applyAuthLanguage();
@@ -303,7 +301,7 @@ authForm.addEventListener("submit", async event => {
       method:"POST",
       credentials:"same-origin",
       headers:{"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({email,password,displayName})
+      body:JSON.stringify(authMode === "register" ? {email,displayName} : {email,password})
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
