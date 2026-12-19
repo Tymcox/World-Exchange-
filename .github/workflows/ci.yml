@@ -24,5 +24,6 @@ jobs:
           node --check i18n.js
           node --check workers/sources-api.js
           node --check workers/auction-core.js
+          node --check workers/listings-api.js
       - name: Run static contract tests
         run: node --test tests/*.test.mjs
