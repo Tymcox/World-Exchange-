@@ -66,7 +66,6 @@ The automated test suite covers seller ownership, verified-account race checks, 
 
 ## Not yet implemented
 
-- Editing and deleting existing drafts.
 - Image/media upload, storage and moderation.
 - Admin review and publish/reject workflow.
 - Public active-listing search/detail endpoint.
