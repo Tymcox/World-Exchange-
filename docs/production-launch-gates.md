@@ -34,16 +34,18 @@ This checklist records verified release gates, not a claim that production is re
 - State: open, Draft, documentation-only.
 - This document must remain synchronized with the latest PR #11, PR #14 and Cloudflare evidence.
 
-### PR #14 — seller draft listing API
+### PR #14 — seller draft listing workspace
 
 - URL: https://github.com/Tymcox/World-Exchange-/pull/14
-- State: open, Draft; stacked on \`integration/auth-email-launch\`, not targeted at \`main\`.
-- Latest code adds \`POST /api/listings/drafts\`, available only to an active verified account with a valid same-origin session.
-- It validates bounded input, checks an active category, applies per-account/IP rate limiting, and writes the private draft and audit event in one D1 batch.
-- Successful requests create only \`status='draft'\` and \`source_kind='woe'\`. This endpoint does not publish listings, accept bids, import partner content, create orders or start payments.
-- The seller UI, draft management, media upload, moderation and publish workflow are not implemented yet.
-- All five CI workflows passed on the current PR #14 head `0cbff5050ad5b522789360b3887490fcc71a5a3`.
-- A Codex review was requested for the current PR #14 head; no completed review receipt has been recorded yet.
+- State: open, Draft; stacked on `integration/auth-email-launch`, not targeted at `main`.
+- Current head: `43fbbb3ba77e26742183815809340693c8312d37`; all five GitHub Actions workflows passed on this exact commit.
+- Adds `POST /api/listings/drafts` for active verified accounts, with bounded validation, category check, per-account/IP rate limiting and an audit event in the same D1 batch.
+- Adds `GET /api/listings/mine`, scoped to the current seller and `status='draft'`, with a hard limit of 50.
+- Adds a responsive seller workspace to the website, localized in Czech, English and German. It creates private drafts and displays only the signed-in seller's drafts; user text is rendered safely as text.
+- Adds idempotent migration `0006_seed_categories.sql` for six first-party platform categories. It imports no third-party catalogue records.
+- Successful create requests create only `status='draft'` and `source_kind='woe'`. No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
+- Draft editing/deletion, image upload/moderation and admin review/publish workflow remain unimplemented.
+- A fresh Codex code/security review was requested for the current PR #14 head; no completed review receipt has been recorded yet.
 
 ### Related history
 
