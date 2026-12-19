@@ -114,3 +114,44 @@ export async function handleCreateDraftListing(request, env, user) {
     return listingJson({ error: "Draft listing could not be saved" }, 500);
   }
 }
+
+
+/**
+ * Return only the authenticated seller's private drafts.
+ * No public listing or partner-source records are exposed by this route.
+ */
+export async function handleListMyDrafts(request, env, user) {
+  if (request.method !== "GET") return listingJson({ error: "Method not allowed" }, 405);
+  if (!user || user.status !== "active") return listingJson({ error: "Active verified account required" }, 401);
+  if (!env.DB) return listingJson({ error: "Listing database is not configured" }, 503);
+
+  try {
+    const result = await env.DB.prepare(
+      "SELECT id, category_id, title, description, country_code, region, city, locale, currency, price_minor, sale_type, status, source_kind, created_at, updated_at FROM listings WHERE seller_id = ? AND status = 'draft' ORDER BY created_at DESC LIMIT 50",
+    ).bind(user.id).all();
+    const drafts = Array.isArray(result?.results) ? result.results : [];
+    return listingJson({
+      drafts: drafts.map(row => ({
+        id: row.id,
+        categoryId: row.category_id,
+        title: row.title,
+        description: row.description,
+        countryCode: row.country_code,
+        region: row.region,
+        city: row.city,
+        locale: row.locale,
+        currency: row.currency,
+        priceMinor: row.price_minor,
+        saleType: row.sale_type,
+        status: row.status,
+        sourceKind: row.source_kind,
+        createdAt: row.created_at,
+        updatedAt: row.updated_at,
+      })),
+      limit: 50,
+    });
+  } catch (error) {
+    console.error("WOE seller drafts query failed", error);
+    return listingJson({ error: "Draft listings could not be loaded" }, 500);
+  }
+}
