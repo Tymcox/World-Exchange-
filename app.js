@@ -173,6 +173,67 @@ const authAccountLabel = document.querySelector("#auth-account-label");
 let authMode = "login";
 let authBusy = false;
 
+
+const authCopy = {
+  cs: {
+    loginTitle:"Přihlášení", registerTitle:"Vytvořit účet", loginTab:"Přihlásit se", registerTab:"Vytvořit účet",
+    name:"Jméno nebo název firmy", email:"E-mail", password:"Heslo", close:"Zavřít",
+    loginHelp:"Použijte e-mail a heslo ke svému účtu.",
+    registerHelp:"Heslo musí mít alespoň 12 znaků. Po registraci bude účet čekat na ověření.",
+    footnote:"Nové účty čekají na ověření e-mailu. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.",
+    submitting:"Odesílám…", loginSubmit:"Přihlásit se", registerSubmit:"Vytvořit účet",
+    passwordShort:"Heslo musí mít alespoň 12 znaků.",
+    registrationSent:"Pokud lze účet vytvořit, pošleme instrukce k ověření na uvedenou adresu. ",
+    resend:"Znovu poslat ověřovací e-mail",
+    loginSuccess:"Přihlášení proběhlo úspěšně.", pendingLogin:"Přihlášení proběhlo. Účet čeká na ověření a obchodování není povoleno.",
+    pending:" · čeká na ověření", loggedOut:"Byli jste odhlášeni."
+  },
+  en: {
+    loginTitle:"Log in", registerTitle:"Create account", loginTab:"Log in", registerTab:"Create account",
+    name:"Name or company", email:"Email", password:"Password", close:"Close",
+    loginHelp:"Use your account email and password.",
+    registerHelp:"Your password must contain at least 12 characters. Your account will need email verification.",
+    footnote:"New accounts must verify their email. Trading and bidding stay disabled until the account is activated.",
+    submitting:"Sending…", loginSubmit:"Log in", registerSubmit:"Create account",
+    passwordShort:"Your password must contain at least 12 characters.",
+    registrationSent:"If an account can be created, verification instructions will be sent to this address. ",
+    resend:"Send verification email again",
+    loginSuccess:"You are now signed in.", pendingLogin:"You are signed in, but the account must be verified before trading.",
+    pending:" · awaiting verification", loggedOut:"You have been signed out."
+  },
+  de: {
+    loginTitle:"Anmelden", registerTitle:"Konto erstellen", loginTab:"Anmelden", registerTab:"Konto erstellen",
+    name:"Name oder Firmenname", email:"E-Mail", password:"Passwort", close:"Schließen",
+    loginHelp:"Verwenden Sie Ihre Konto-E-Mail-Adresse und Ihr Passwort.",
+    registerHelp:"Das Passwort muss mindestens 12 Zeichen enthalten. Ihr Konto muss anschließend per E-Mail bestätigt werden.",
+    footnote:"Neue Konten müssen ihre E-Mail-Adresse bestätigen. Handel und Gebote bleiben bis zur Aktivierung gesperrt.",
+    submitting:"Wird gesendet…", loginSubmit:"Anmelden", registerSubmit:"Konto erstellen",
+    passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
+    registrationSent:"Wenn ein Konto erstellt werden kann, senden wir die Bestätigungsanweisungen an diese Adresse. ",
+    resend:"Bestätigungs-E-Mail erneut senden",
+    loginSuccess:"Sie sind angemeldet.", pendingLogin:"Sie sind angemeldet, aber das Konto muss vor dem Handel bestätigt werden.",
+    pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
+  }
+};
+function currentAuthCopy() {
+  const locale = document.documentElement.dataset.locale || "cs";
+  return authCopy[locale] || authCopy.cs;
+}
+function applyAuthLanguage() {
+  const t = currentAuthCopy();
+  const registering = authMode === "register";
+  authTitle.textContent = registering ? t.registerTitle : t.loginTitle;
+  document.querySelector("#auth-tab-login").textContent = t.loginTab;
+  document.querySelector("#auth-tab-register").textContent = t.registerTab;
+  authNameWrap.firstChild.nodeValue = t.name;
+  document.querySelector("#auth-email-wrap").firstChild.nodeValue = t.email;
+  document.querySelector("#auth-password-wrap").firstChild.nodeValue = t.password;
+  document.querySelector("#auth-close").setAttribute("aria-label", t.close);
+  authHelp.textContent = registering ? t.registerHelp : t.loginHelp;
+  document.querySelector("#auth-footnote").textContent = t.footnote;
+  authSubmit.textContent = authBusy ? t.submitting : (registering ? t.registerSubmit : t.loginSubmit);
+}
+
 function setAuthMode(mode) {
   authMode = mode === "register" ? "register" : "login";
   const registering = authMode === "register";
