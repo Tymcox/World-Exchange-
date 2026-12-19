@@ -6,6 +6,7 @@ const initialMigration = await readFile(new URL("../migrations/0001_initial_sche
 const passwordMigration = await readFile(new URL("../migrations/0002_add_password_derivation_columns.sql", import.meta.url), "utf8");
 const migration = await readFile(new URL("../migrations/0005_email_verification.sql", import.meta.url), "utf8");
 const passwordSetupMigration = await readFile(new URL("../migrations/0008_password_setup_after_verification.sql", import.meta.url), "utf8");
+const legacyRecoveryMigration = await readFile(new URL("../migrations/0009_legacy_account_reverification.sql", import.meta.url), "utf8");
 const contract = await readFile(new URL("../docs/email-verification.md", import.meta.url), "utf8");
 
 test("email verification migration adds a timestamp without changing existing account status values", () => {
@@ -69,4 +70,15 @@ test("core marketplace migration creates empty marketplace structures before dep
   assert.match(core, /direct_bidding TEXT NOT NULL DEFAULT 'not_authorized'/i);
   assert.match(core, /commission_status TEXT NOT NULL DEFAULT 'not_agreed'/i);
   assert.doesNotMatch(core, /INSERT INTO|UPDATE\s+sources|DROP TABLE/i);
+});
+
+
+test("legacy active accounts are moved to mailbox re-verification and their old sessions and passwords are revoked", () => {
+  assert.match(legacyRecoveryMigration, /UPDATE users SET status = 'pending'/i);
+  assert.match(legacyRecoveryMigration, /email_verified_at IS NULL/i);
+  assert.match(legacyRecoveryMigration, /password_hash = NULL/i);
+  assert.match(legacyRecoveryMigration, /password_salt = NULL/i);
+  assert.match(legacyRecoveryMigration, /password_iterations = NULL/i);
+  assert.match(legacyRecoveryMigration, /DELETE FROM sessions/i);
+  assert.doesNotMatch(legacyRecoveryMigration, /DROP TABLE/i);
 });
