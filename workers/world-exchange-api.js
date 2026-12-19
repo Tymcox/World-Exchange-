@@ -1,3 +1,5 @@
+import { handleCreateDraftListing } from "./listings-api.js";
+
 const PASSWORD_ITERATIONS = 310000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const RATE_WINDOW_SECONDS = 15 * 60;
@@ -569,6 +571,15 @@ export default {
       if (request.method === "GET" && path === "/api/health") {
         return json({ ok: true, service: "world-of-exchange-api" });
       }
+      if (request.method === "POST" && path === "/api/listings/drafts") {
+        const user = await currentUser(request, env);
+        if (!user) return json({ error: "Active verified account required" }, 401);
+        if (!(await rateLimitPair(request, env, "listing-draft", user.id))) {
+          return json({ error: "Too many listing attempts. Try again later." }, 429);
+        }
+        return await handleCreateDraftListing(request, env, user);
+      }
+
       if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);
