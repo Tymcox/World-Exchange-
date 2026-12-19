@@ -44,7 +44,7 @@ Requires the same active verified session. Returns only rows where \`seller_id\`
 ## Safety properties
 
 - Every successful create request writes a seller-owned listing with \`status='draft'\` and \`source_kind='woe'\`.
-- Only active accounts can create or read drafts. The insert repeats the active-account check inside SQL to guard against a concurrent account suspension.
+- Only active accounts with a non-null persisted `email_verified_at` can create or read drafts. The insert repeats both the verified-account and active-category checks inside SQL to close race windows.
 - The listing and its audit event are written in one D1 batch. The active seller and active category are both rechecked in the insert statement to close race windows.
 - Request bodies are capped at 16 KiB; title, description, region and city are bounded.
 - The endpoint does not publish listings, accept bids, import third-party listings, create orders or start payments.
