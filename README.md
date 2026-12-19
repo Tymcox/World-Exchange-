@@ -1,56 +1,57 @@
 # WORLD OF EXCHANGE
 
-Global marketplace and auction discovery platform connecting buyers, sellers, auction houses, and specialist marketplaces.
+WORLD OF EXCHANGE is a global marketplace and auction-discovery platform for buyers, sellers, auction houses, and specialist marketplaces.
 
-## Product vision
+## Product model
 
-WORLD OF EXCHANGE brings worldwide auctions and trading opportunities into one searchable platform across multiple legal categories, countries, languages, and currencies.
+The platform separates three activities:
 
-The platform has three clearly separated auction modes:
+1. **WORLD AUCTIONS** — discovery of third-party listings through feeds or APIs that the source owner has authorized. Every imported item must retain attribution and a link to its original source.
+2. **LIVE BIDDING** — bidding through WOE only where the auction operator has explicitly authorized the integration and the complete technical flow has been tested.
+3. **WOE AUCTIONS** — auctions created and operated directly by WORLD OF EXCHANGE.
 
-1. **WORLD AUCTIONS** – listings imported from external auction partners through authorized APIs, feeds, or agreements. Each external listing retains a link to its original auction.
-2. **LIVE BIDDING** – bidding from WORLD OF EXCHANGE only where the external partner explicitly supports and authorizes it.
-3. **WOE AUCTIONS** – auctions hosted and operated directly by WORLD OF EXCHANGE.
-
-External auctions must never be presented as directly bid-enabled unless the relevant integration is authorized and technically verified.
+A directory entry is not proof of a commercial partnership. External listings must never be presented as import-enabled or bid-enabled without documented permission.
 
 ## Initial product areas
 
-- Real estate: homes, apartments, land, hotels, and commercial property
-- Vehicles: cars, trucks, motorcycles, boats, and classic vehicles
-- Gems, precious metals, jewelry, and luxury goods
-- Art, antiques, and collectibles
-- Coins, banknotes, and historical objects
-- Industrial machinery, construction equipment, and agricultural machinery
-- Electronics and technology
-- Businesses, operating assets, and other lawful property
+- Real estate and commercial property
+- Cars, trucks, motorcycles, boats, and classic vehicles
+- Art, antiques, jewelry, gems, and luxury goods
+- Coins, banknotes, and collectibles
+- Industrial, construction, and agricultural machinery
+- Electronics, technology, and businesses
 
-Categories are intended to be hierarchical and extensible.
+The initial interface supports Czech, English, and German. Country, category, currency, and locale coverage must be validated before each market is enabled.
 
-## Planned technical foundation
+## Verified implementation status — 2026-12-19
 
-The initial architecture is designed around Cloudflare:
+The project has moved beyond the original static prototype, but it is **not production-launched**.
 
-- Cloudflare Pages: web application
-- Cloudflare Workers: API and backend services
-- Cloudflare D1: relational data
-- Cloudflare R2: images and documents
-- Durable Objects and WebSockets: real-time auction coordination where appropriate
+- A responsive Pages frontend and a read-only source-directory API are implemented.
+- The source registry contains 335 records. All 335 are marked `research`; listing import and direct bidding are `not_authorized`, and commissions are `not_agreed`.
+- The email-verification and password-setup flow is implemented in the open integration PR #11.
+- Private seller listing drafts are implemented in the stacked PR #15. Drafts are not published listings and cannot be bid on.
+- The current PR #11 and PR #15 commits each have five successful CI workflows and a Codex code-review receipt reporting no major issues. Both PRs remain open and Draft; neither is merged.
+- An isolated Pages preview exists. Read-only checks of its homepage, API health, source directory, and anonymous session endpoint returned successfully.
+- Separate staging and production API/email Workers and D1 databases exist. The production API is bound to the production D1 database and a private email-delivery Worker.
+- Production Pages has no canonical deployment. Its configured API service binding still points to the legacy test Worker, not the production API.
+- Real email delivery is disabled until a verified sender domain and provider credentials are configured.
+- There is no verified custom domain, live payment flow, authorized external-feed integration, or live bidding.
 
-These are planned components, not yet deployed or connected. Provider choices will be validated during implementation.
+See [docs/current-status.md](docs/current-status.md), [docs/architecture.md](docs/architecture.md), and [docs/roadmap.md](docs/roadmap.md) for the verified environment state, architecture, and remaining delivery work.
 
-## Delivery principles
+## Technical foundation
 
-- Keep this repository independent from the Zakázkomat project.
-- Never scrape or republish external auction data without checking permissions and source terms.
-- Keep a clear distinction between imported listings and auctions operated by WOE.
-- Validate bids server-side and record an auditable bid history.
-- Treat identity checks, seller authority, payments, escrow, consumer protection, and property transactions according to applicable local laws.
-- Do not store payment card details directly.
-- Build in small, testable stages with documented migrations and backups.
+The deployed foundation uses Cloudflare Pages, Workers, and D1. R2 media storage, real-time auction coordination, and other services must be added only when their product requirements and security controls are defined.
 
-## Project status
+## Non-negotiable delivery and safety rules
 
-**Stage 1 – frontend prototype committed.** The repository now contains a responsive marketplace landing page with category navigation, client-side demo search and filters, and explicit labels separating external-source discovery from WOE auction concepts. All displayed listings are sample content only. There is still no production backend, authentication, live external feed, real bidding, payment processing, or verified Cloudflare deployment.
-
-See [docs/architecture.md](docs/architecture.md) for the initial system design, [docs/roadmap.md](docs/roadmap.md) for delivery stages, and [docs/current-status.md](docs/current-status.md) for the latest verified implementation status.
+- Keep this repository, its credentials, databases, and deployments independent from the Zakázkomat project.
+- Never scrape or republish external listings, images, or descriptions without checking source terms and obtaining required permission.
+- Keep research-only sources separate from authorized partners.
+- Validate every bid on the server and preserve an auditable bid history.
+- Store money as integer minor units plus an ISO currency code; never use floating-point values for financial amounts.
+- Do not store raw payment-card details.
+- Complete identity, seller-authority, consumer-protection, sanctions, tax, payment, escrow, and jurisdiction-specific legal reviews before enabling regulated transactions.
+- Keep development, staging, and production isolated; review migrations, backups, and restore procedures before production changes.
+- Do not merge or deploy a release candidate until its exact commit has passed CI, code review, security review, and environment-specific end-to-end checks.
