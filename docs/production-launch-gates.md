@@ -34,21 +34,29 @@ This checklist records verified release gates, not a claim that production is re
 - State: open, Draft, documentation-only.
 - This document must remain synchronized with the latest PR #11, PR #14 and Cloudflare evidence.
 
-### PR #14 — seller draft listing workspace
+### PR #14 — superseded
 
 - URL: https://github.com/Tymcox/World-Exchange-/pull/14
+- State: closed, unmerged. It was superseded because its feature branch had diverged from the integration base and GitHub reported it unmergeable.
+- The replacement is PR #15, which is based on the latest integration head and is clean/mergeable.
+
+### PR #15 — seller draft listing workspace
+
+- URL: https://github.com/Tymcox/World-Exchange-/pull/15
 - State: open, Draft; stacked on `integration/auth-email-launch`, not targeted at `main`.
-- Current head: `3b2904edf3472d714948589f1998d5bb70025912`; all five GitHub Actions workflows passed on this exact commit (push-triggered branch validation). It includes registration email-format validation and its regression test. A fresh Codex code review was requested for this exact SHA; no independent security review receipt has been recorded.
+- Current head: `7fae489c12e146dd0fe67b8d4b9cf35727ec3c61`; all five GitHub Actions workflows passed on this exact commit.
+- Base: latest integration head `98a3b380de11e9827f4cf60928c6c03b0d83d784`; GitHub reports the PR as clean/mergeable.
 - Adds `POST /api/listings/drafts` for active verified accounts, with bounded validation, category check, per-account/IP rate limiting and an audit event in the same D1 batch.
 - Adds `GET /api/listings/mine`, scoped to the current seller and `status='draft'`, with a hard limit of 50.
 - Adds a responsive seller workspace to the website, localized in Czech, English and German. It creates private drafts and displays only the signed-in seller's drafts; user text is rendered safely as text.
 - Adds a same-origin Pages proxy for seller routes. It allowlists exact paths and methods, validates Origin for writes, forwards the Pages session cookie through `WOE_API`, and enforces a 16 KiB streaming body limit.
 - Requires a non-null persisted `email_verified_at` marker in session lookup, login, draft reads and the draft insert. Migration `0007_reverify_legacy_accounts.sql` moves legacy active accounts without that marker to `pending`, where they can use the existing resend-verification flow.
 - Login failure displays a generic re-verification link for any 401, without revealing whether the entered address exists or is pending.
+- Registration rejects malformed email addresses before deferring persistence.
 - Adds idempotent migration `0006_seed_categories.sql` for six first-party platform categories. It imports no third-party catalogue records.
 - No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
 - Draft editing/deletion, image upload/moderation and admin review/publish workflow remain unimplemented.
-- A fresh Codex code/security review was requested for the current PR #14 head; no completed review receipt has been recorded yet.
+- A fresh Codex code/security review was requested for the current PR #15 head; no completed review receipt has been recorded yet.
 
 ### Related history
 
