@@ -170,6 +170,15 @@ const authSubmit = document.querySelector("#auth-submit");
 const authHelp = document.querySelector("#auth-help");
 const authAccount = document.querySelector("#auth-account");
 const authAccountLabel = document.querySelector("#auth-account-label");
+const sellerWorkspace = document.querySelector("#seller-workspace");
+const sellerLoginHint = document.querySelector("#seller-login-hint");
+const sellerForm = document.querySelector("#seller-listing-form");
+const sellerFormMessage = document.querySelector("#seller-form-message");
+const sellerSubmit = document.querySelector("#seller-submit");
+const sellerDraftsGrid = document.querySelector("#seller-drafts-grid");
+const sellerDraftsEmpty = document.querySelector("#seller-drafts-empty");
+let currentAuthUser = null;
+let sellerBusy = false;
 let authMode = "login";
 let authBusy = false;
 
