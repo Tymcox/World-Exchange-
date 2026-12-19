@@ -45,6 +45,10 @@ class FakeStatement {
     const v = this.values;
     if (s.startsWith("INSERT INTO audit_logs")) {
       this.db.auditRows.push(v);
+    } else if (s.startsWith("DELETE FROM auth_rate_limits")) {
+      for (const [key, row] of this.db.rateLimits) {
+        if (row.window_started_at < v[0]) this.db.rateLimits.delete(key);
+      }
     } else if (s.startsWith("UPDATE sessions SET last_seen_at")) {
       this.db.sessionTouchCount = (this.db.sessionTouchCount || 0) + 1;
     } else if (s.startsWith("DELETE FROM sessions")) {
@@ -158,13 +162,18 @@ test("registration creates a pending account without issuing a session, even if 
     APP_ORIGIN: "https://woe.example",
     EMAIL_DELIVERY: { fetch: async () => new Response("provider unavailable", { status: 503 }) },
   };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
   const response = await worker.fetch(request("/api/auth/register", {
     email: "new@example.com",
     password: "A-long-test-password-123",
     displayName: "Test User",
-  }), env);
+  }), env, ctx);
   assert.equal(response.status, 202);
   assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.equal(db.users.size, 0, "account persistence must be deferred from the HTTP response");
+  assert.equal(backgroundTasks.length, 1);
+  await Promise.all(backgroundTasks);
   assert.equal(db.users.size, 1);
   assert.equal([...db.users.values()][0].status, "pending");
   assert.equal(db.sessions.length, 0);
@@ -567,5 +576,22 @@ test("overlength login performs dummy PBKDF2 for both known and unknown email ad
     assert.equal(derivations, 2, "unknown account must perform the same dummy PBKDF2 work");
   } finally {
     crypto.subtle.deriveBits = originalDeriveBits;
+  }
+});
+
+test("expired authentication rate-limit buckets are periodically pruned", async () => {
+  const db = new FakeD1();
+  db.rateLimits.set("stale-bucket", { window_started_at: -90000, attempts: 2 });
+  const originalNow = Date.now;
+  Date.now = () => 300000;
+  try {
+    const response = await worker.fetch(request("/api/auth/login", {
+      email: "unknown@example.com",
+      password: "A-long-test-password-123",
+    }), { DB: db, PASSWORD_PEPPER: pepper });
+    assert.equal(response.status, 401);
+    assert.equal(db.rateLimits.has("stale-bucket"), false, "expired identity buckets must be removed");
+  } finally {
+    Date.now = originalNow;
   }
 });
