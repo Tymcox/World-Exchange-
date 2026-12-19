@@ -104,6 +104,13 @@ test("verification email points to a localized page that posts the token and rem
   assert.match(verificationPage, /startsWith\("de"\)/);
   assert.match(verificationPage, /startsWith\("en"\)/);
 });
+test("email verification token is not redeemed until the visitor explicitly clicks", () => {
+  assert.match(verificationPage, /<button id="verifyButton" type="button" hidden>/);
+  assert.match(verificationPage, /verifyButton\\.addEventListener\\("click"/);
+  assert.match(verificationPage, /Do not redeem on page load/);
+  assert.match(verificationPage, /Only that user action submits it/);
+  assert.doesNotMatch(verificationPage, /fetch\\("\\/api\\/auth\\/verify-email",\\s*\\{/);
+});
 
 test("resend form remains functional when the verification link is missing or malformed", () => {
   const resendHandler = verificationPage.indexOf('resendForm.addEventListener("submit"');
