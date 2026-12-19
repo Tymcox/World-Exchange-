@@ -32,7 +32,8 @@
     <div class="brand">WORLD OF EXCHANGE</div>
     <h1 id="heading">Ověření e-mailu</h1>
     <p id="intro">Ověřujeme bezpečnostní odkaz. Chvíli strpení.</p>
-    <div id="status" role="status" aria-live="polite">Probíhá ověření…</div>
+    <div id="status" role="status" aria-live="polite">Odkaz je připraven. Pokračujte stisknutím tlačítka pro ověření.</div>
+    <button id="verifyButton" type="button" hidden>Ověřit e-mail</button>
     <form id="passwordForm">
       <label id="newPasswordLabel" for="newPassword">Nové heslo</label>
       <input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
@@ -57,7 +58,8 @@
         cs: {
           heading: "Ověření e-mailu",
           intro: "Ověřujeme bezpečnostní odkaz. Chvíli strpení.",
-          pending: "Probíhá ověření…",
+          pending: "Odkaz je připraven. Pokračujte stisknutím tlačítka pro ověření.",
+          verifyButton: "Ověřit e-mail",
           success: "E-mail byl úspěšně ověřen. Nyní se můžete přihlásit.",
           failure: "Odkaz není platný, již byl použit nebo vypršel. Požádejte o nový.",
           unavailable: "Ověření se nyní nepodařilo. Zkuste to prosím později.",
@@ -68,7 +70,8 @@
         en: {
           heading: "Verify your email",
           intro: "We are checking your secure verification link.",
-          pending: "Verification in progress…",
+          pending: "Your link is ready. Press the button to verify your email.",
+          verifyButton: "Verify email",
           success: "Your email is verified. You can now sign in.",
           failure: "This link is invalid, already used, or expired. Request a new one.",
           unavailable: "Verification is temporarily unavailable. Please try again later.",
@@ -79,7 +82,8 @@
         de: {
           heading: "E-Mail bestätigen",
           intro: "Der sichere Bestätigungslink wird überprüft.",
-          pending: "Bestätigung läuft…",
+          pending: "Der Link ist bereit. Klicken Sie auf die Schaltfläche, um Ihre E-Mail zu bestätigen.",
+          verifyButton: "E-Mail bestätigen",
           success: "Ihre E-Mail wurde bestätigt. Sie können sich jetzt anmelden.",
           failure: "Der Link ist ungültig, wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.",
           unavailable: "Die Bestätigung ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
@@ -108,6 +112,8 @@
       resendEmail.placeholder = copy.resendPlaceholder;
       resendButton.textContent = copy.resendButton;
       const status = document.getElementById("status");
+      const verifyButton = document.getElementById("verifyButton");
+      verifyButton.textContent = copy.verifyButton;
       status.textContent = copy.pending;
 
       resendForm.addEventListener("submit", async (event) => {
@@ -166,18 +172,24 @@
         return;
       }
 
-      fetch("/api/auth/verify-email", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      })
-        .then(async (response) => {
+      // Do not redeem on page load: mail security scanners may visit links automatically.
+      // The one-time token is consumed only after an explicit click by the mailbox owner.
+      verifyButton.hidden = false;
+      verifyButton.addEventListener("click", async () => {
+        verifyButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/verify-email", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token }),
+          });
           const result = await response.json().catch(() => ({}));
           if (!response.ok || result.ok !== true) {
             status.dataset.state = "error";
             status.textContent = response.status >= 500 ? copy.unavailable : copy.failure;
             resendForm.dataset.visible = "true";
+            verifyButton.hidden = true;
             return;
           }
           if (typeof result.passwordSetupToken !== "string" ||
@@ -185,19 +197,22 @@
             status.dataset.state = "error";
             status.textContent = copy.unavailable;
             resendForm.dataset.visible = "true";
+            verifyButton.hidden = true;
             return;
           }
           passwordSetupToken = result.passwordSetupToken;
+          verifyButton.hidden = true;
           passwordForm.hidden = false;
           passwordForm.dataset.visible = "true";
           status.dataset.state = "success";
           status.textContent = copy.passwordPending;
-        })
-        .catch(() => {
+        } catch {
           status.dataset.state = "error";
           status.textContent = copy.unavailable;
+          verifyButton.disabled = false;
           resendForm.dataset.visible = "true";
-        });
+        }
+      });
 
     })();
   </script>
