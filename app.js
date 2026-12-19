@@ -193,7 +193,7 @@ const authCopy = {
     submitting:"Odesílám…", loginSubmit:"Přihlásit se", registerSubmit:"Vytvořit účet",
     passwordShort:"Heslo musí mít alespoň 12 znaků.",
     registrationSent:"Pokud lze účet vytvořit, pošleme instrukce k ověření na uvedenou adresu. ",
-    resend:"Znovu poslat ověřovací e-mail",
+    resend:"Znovu poslat ověřovací e-mail", loginRecovery:"Pokud potřebujete ověřit e-mail, můžete si poslat nový odkaz: ",
     loginSuccess:"Přihlášení proběhlo úspěšně.", pendingLogin:"Přihlášení proběhlo. Účet čeká na ověření a obchodování není povoleno.",
     pending:" · čeká na ověření", loggedOut:"Byli jste odhlášeni."
   },
@@ -206,7 +206,7 @@ const authCopy = {
     submitting:"Sending…", loginSubmit:"Log in", registerSubmit:"Create account",
     passwordShort:"Your password must contain at least 12 characters.",
     registrationSent:"If an account can be created, verification instructions will be sent to this address. ",
-    resend:"Send verification email again",
+    resend:"Send verification email again", loginRecovery:"If you need to verify your email, you can request a new link: ",
     loginSuccess:"You are now signed in.", pendingLogin:"You are signed in, but the account must be verified before trading.",
     pending:" · awaiting verification", loggedOut:"You have been signed out."
   },
@@ -219,7 +219,7 @@ const authCopy = {
     submitting:"Wird gesendet…", loginSubmit:"Anmelden", registerSubmit:"Konto erstellen",
     passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
     registrationSent:"Wenn ein Konto erstellt werden kann, senden wir die Bestätigungsanweisungen an diese Adresse. ",
-    resend:"Bestätigungs-E-Mail erneut senden",
+    resend:"Bestätigungs-E-Mail erneut senden", loginRecovery:"Wenn Sie Ihre E-Mail bestätigen müssen, können Sie einen neuen Link anfordern: ",
     loginSuccess:"Sie sind angemeldet.", pendingLogin:"Sie sind angemeldet, aber das Konto muss vor dem Handel bestätigt werden.",
     pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
   }
@@ -447,7 +447,7 @@ authForm.addEventListener("submit", async event => {
       body:JSON.stringify({email,password,displayName})
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
+    if (!response.ok) { const error = new Error(result.error || "Požadavek se nepodařilo dokončit."); error.status = response.status; throw error; }
     if (authMode === "register") {
       authMessage.replaceChildren(document.createTextNode(currentAuthCopy().registrationSent));
       const resendLink = document.createElement("a");
@@ -461,7 +461,15 @@ authForm.addEventListener("submit", async event => {
     }
     await refreshAuthState();
   } catch (error) {
-    authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+    if (authMode === "login" && error.status === 401) {
+      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().loginRecovery));
+      const resendLink = document.createElement("a");
+      resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
+      resendLink.textContent = currentAuthCopy().resend;
+      authMessage.append(resendLink);
+    } else {
+      authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+    }
   } finally {
     authBusy = false;
     authSubmit.disabled = false;
