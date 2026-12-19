@@ -38,7 +38,7 @@ This checklist records verified release gates, not a claim that production is re
 
 - URL: https://github.com/Tymcox/World-Exchange-/pull/14
 - State: open, Draft; stacked on `integration/auth-email-launch`, not targeted at `main`.
-- Current head: `7ed8f406249ee00bebad1d95e12dc9277980dfd3`; all five GitHub Actions workflows have passed on this exact commit. The current Codex code review is running; no completed security review receipt for this SHA has been recorded.
+- Current head: `5b2451a157ba6b497e0b2c8b83c7d6244ba43c52`; all five GitHub Actions workflows passed on this exact commit. The current Codex code/security review was requested; no completed review receipt for this SHA has been recorded.
 - Adds `POST /api/listings/drafts` for active verified accounts, with bounded validation, category check, per-account/IP rate limiting and an audit event in the same D1 batch.
 - Adds `GET /api/listings/mine`, scoped to the current seller and `status='draft'`, with a hard limit of 50.
 - Adds a responsive seller workspace to the website, localized in Czech, English and German. It creates private drafts and displays only the signed-in seller's drafts; user text is rendered safely as text.
