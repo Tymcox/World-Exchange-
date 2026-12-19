@@ -1,4 +1,25 @@
-import test from "node:test";
+imp
+
+test("login rate limiting is IP-scoped and another caller cannot lock a victim by email", async () => {
+  const salt = base64url(new Uint8Array(16).fill(5));
+  const password = "A-correct-test-password-456";
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password + pepper), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(salt, "base64url"), iterations: 310000 }, material, 256);
+  const user = { id:"user-login-throttle", email_normalized:"victim@example.com", password_hash:base64url(new Uint8Array(bits)), password_salt:salt, password_iterations:310000, status:"active" };
+  const db = new FakeD1({ user });
+  for (let n=0;n<10;n++) {
+    const response = await worker.fetch(new Request("https://api.example/api/auth/login", {
+      method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"192.0.2.10"},
+      body:JSON.stringify({email:user.email_normalized,password:"wrong-password-123"}),
+    }), {DB:db,PASSWORD_PEPPER:pepper});
+    assert.equal(response.status,401);
+  }
+  const victimLogin = await worker.fetch(new Request("https://api.example/api/auth/login", {
+    method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"198.51.100.20"},
+    body:JSON.stringify({email:user.email_normalized,password}),
+  }), {DB:db,PASSWORD_PEPPER:pepper});
+  assert.equal(victimLogin.status,200,"another IP must not exhaust the victim's login bucket");
+});ort test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../workers/world-exchange-api.js";
 
@@ -47,7 +68,9 @@ class FakeStatement {
   async run() {
     const s = this.sql;
     const v = this.values;
-    if (s.startsWith("INSERT INTO audit_logs")) {
+    if (s.startsWith("INSERT INTO sessions")) {
+      this.db.sessions.push({ id: v[0], user_id: v[1], token_hash: v[2], expires_at: v[3] });
+    } else if (s.startsWith("INSERT INTO audit_logs")) {
       this.db.auditRows.push(v);
     } else if (s.startsWith("DELETE FROM auth_rate_limits")) {
       for (const [key, row] of this.db.rateLimits) {
@@ -63,10 +86,10 @@ class FakeStatement {
 }
 
 class FakeD1 {
-  constructor({ user, token, rateLimitRow } = {}) {
+  constructor({ user, token, passwordSetupToken, rateLimitRow } = {}) {
     this.users = new Map(user ? [[user.id, { ...user }]] : []);
     this.tokens = token ? [{ ...token }] : [];
-    this.passwordSetupTokens = [];
+    this.passwordSetupTokens = passwordSetupToken ? [{ ...passwordSetupToken }] : [];
     this.rateLimits = new Map();
     this.auditRows = [];
     this.sessions = [];
@@ -211,6 +234,7 @@ test("registration creates a pending account without issuing a session, even if 
   await Promise.all(backgroundTasks);
   assert.equal(db.users.size, 1);
   assert.equal([...db.users.values()][0].status, "pending");
+  assert.equal([...db.users.values()][0].password_hash, null, "registration must not store a password before mailbox ownership is proven");
   assert.equal(db.sessions.length, 0);
 });
 
@@ -257,6 +281,22 @@ test("mailbox verification issues a one-time password setup token but does not a
   assert.equal(db.passwordSetupTokens[0].token_hash, await tokenHash(result.passwordSetupToken));
   const replay = await worker.fetch(request("/api/auth/verify-email", { token }), env);
   assert.equal(replay.status, 400);
+});
+
+test("only the mailbox owner can activate credentials by setting a fresh password", async () => {
+  const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const user = { id:"user-password-setup", email_normalized:"owner@example.com", status:"pending", email_verified_at:new Date().toISOString(), password_hash:null, password_salt:null };
+  const setupRow = { id:"setup-1", user_id:user.id, token_hash:await tokenHash(setupToken), expires_at:new Date(Date.now()+86400000).toISOString(), created_at:new Date().toISOString(), consumed_at:null };
+  const db = new FakeD1({ user, passwordSetupToken:setupRow });
+  const password = "A-new-owner-selected-password-123";
+  const first = await worker.fetch(request("/api/auth/set-password",{token:setupToken,password}),{DB:db,PASSWORD_PEPPER:pepper});
+  assert.equal(first.status,200);
+  assert.equal(db.users.get(user.id).status,"active");
+  assert.ok(db.users.get(user.id).password_hash);
+  assert.ok(db.users.get(user.id).password_salt);
+  assert.ok(db.passwordSetupTokens[0].consumed_at);
+  const replay = await worker.fetch(request("/api/auth/set-password",{token:setupToken,password:"Another-valid-password-456"}),{DB:db,PASSWORD_PEPPER:pepper});
+  assert.equal(replay.status,400);
 });
 
 test("expired and unknown verification tokens are rejected", async () => {
