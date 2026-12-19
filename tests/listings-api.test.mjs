@@ -151,3 +151,26 @@ test("seller draft list is scoped to the current seller and returns only draft f
   assert.deepEqual(DB.calls[0].values, [activeUser.id]);
   assert.match(DB.calls[0].sql, /LIMIT 50/);
 });
+
+
+test("legacy active account without email verification marker cannot create drafts", async () => {
+  const DB = database();
+  const response = await handleCreateDraftListing(
+    request(validListing),
+    { DB },
+    { id: "legacy-1", status: "active", email_verified_at: null },
+  );
+  assert.equal(response.status, 401);
+  assert.equal(DB.calls.length, 0);
+});
+
+test("legacy active account without email verification marker cannot read drafts", async () => {
+  const DB = database();
+  const response = await handleListMyDrafts(
+    new Request("https://example.test/api/listings/mine"),
+    { DB },
+    { id: "legacy-1", status: "active", email_verified_at: null },
+  );
+  assert.equal(response.status, 401);
+  assert.equal(DB.calls.length, 0);
+});
