@@ -216,6 +216,7 @@ export async function handleListMyDrafts(request, env, user) {
     ).bind(user.id, user.id).all();
     const drafts = Array.isArray(result?.results) ? result.results : [];
     return listingJson({
+      sellerId: user.id,
       drafts: drafts.map(row => ({
         id: row.id,
         categoryId: row.category_id,
