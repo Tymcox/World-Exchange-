@@ -1,12 +1,22 @@
-# Seller draft listings API
+# Seller draft listings
 
 This is an integration-stage capability, not a production launch claim.
 
-## Endpoint
+## Seller workspace
 
-\`POST /api/listings/drafts\`
+The public site now contains a seller workspace. It is visible only to a signed-in account whose status is \`active\` (email verified). It provides:
+- A form for a first-party listing draft.
+- A seller-only list of up to 50 drafts.
+- Localized labels and status messages in Czech, English and German.
+- Safe text rendering for seller-supplied title and description.
 
-Requires a valid same-origin session cookie belonging to an active, email-verified account. The Worker also enforces its normal same-origin mutation check and applies a per-account/IP rate limit.
+The form uses the first-party categories seeded by \`migrations/0006_seed_categories.sql\`. This taxonomy is not imported source catalogue data.
+
+## API
+
+### \`POST /api/listings/drafts\`
+
+Requires a valid same-origin session cookie belonging to an active, email-verified account. The Worker enforces same-origin mutation checks and a per-account/IP rate limit.
 
 Example request:
 
@@ -25,21 +35,26 @@ Example request:
 }
 \`\`\`
 
-\`priceMinor\` is an integer in the currency's minor unit (for example, haléře for CZK). Supported locales are \`cs\`, \`en\` and \`de\`. The category must exist and be active.
+\`priceMinor\` is an integer in the currency's minor unit. The current UI supports CZK, EUR and USD with two decimal places. Supported locales are \`cs\`, \`en\` and \`de\`. The category must exist and be active.
+
+### \`GET /api/listings/mine\`
+
+Requires the same active verified session. Returns only rows where \`seller_id\` equals the current account and \`status='draft'\`, with a hard limit of 50. It never returns another seller's drafts or public/partner listings.
 
 ## Safety properties
 
-- Every successful request creates a seller-owned listing with \`status='draft'\` and \`source_kind='woe'\`.
-- Only active accounts can create drafts. The insert repeats the active-account check inside SQL to guard against a concurrent account suspension.
+- Every successful create request writes a seller-owned listing with \`status='draft'\` and \`source_kind='woe'\`.
+- Only active accounts can create or read drafts. The insert repeats the active-account check inside SQL to guard against a concurrent account suspension.
 - The listing and its audit event are written in one D1 batch.
 - Request bodies are capped at 16 KiB; title, description, region and city are bounded.
-- The endpoint does not publish listings, accept bids, import third-party listings, create orders, or start payments.
+- The endpoint does not publish listings, accept bids, import third-party listings, create orders or start payments.
 - No listing media is uploaded by this endpoint.
+- Seller draft rendering uses DOM text nodes, not untrusted HTML.
 
 ## Not yet implemented
 
-- Seller-facing form and draft-management screen.
-- Image/media upload and moderation.
+- Editing and deleting existing drafts.
+- Image/media upload, storage and moderation.
 - Admin review and publish/reject workflow.
 - Public active-listing search/detail endpoint.
 - Seller identity/authority verification and jurisdiction-specific rules.
