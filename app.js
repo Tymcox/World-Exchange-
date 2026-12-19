@@ -179,6 +179,7 @@ const sellerDraftsGrid = document.querySelector("#seller-drafts-grid");
 const sellerDraftsEmpty = document.querySelector("#seller-drafts-empty");
 const sellerCancelEdit = document.querySelector("#seller-cancel-edit");
 let currentAuthUser = null;
+let authStateRequestId = 0;
 let sellerDraftRequestId = 0;
 let sellerBusy = false;
 let editingDraftId = null;
@@ -466,11 +467,34 @@ authDialog.addEventListener("click", event => {
   if (event.target === authDialog) authDialog.close();
 });
 
+function prepareForSessionRevalidation() {
+  // A different tab may have changed the shared session cookie. Hide the old
+  // seller's private data synchronously, before the session request can yield.
+  authStateRequestId++;
+  sellerDraftRequestId++;
+  currentAuthUser = null;
+  editingDraftId = null;
+  sellerForm.reset();
+  sellerCancelEdit.hidden = true;
+  sellerFormMessage.textContent = "";
+  sellerDraftsGrid.replaceChildren();
+  sellerDraftsEmpty.hidden = false;
+  sellerWorkspace.hidden = true;
+  sellerLoginHint.hidden = false;
+  authAccount.hidden = true;
+  document.querySelector("#auth-login-open").hidden = false;
+  document.querySelector("#auth-register-open").hidden = false;
+  applySellerLanguage();
+  refreshAuthState();
+}
+
 async function refreshAuthState() {
+  const requestId = ++authStateRequestId;
   try {
     const response = await fetch("/api/auth/me", {credentials:"same-origin", headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Session lookup failed");
     const result = await response.json();
+    if (requestId !== authStateRequestId) return;
     const previousSellerId = currentAuthUser?.id || null;
     currentAuthUser = result.user || null;
     if (previousSellerId !== (currentAuthUser?.id || null)) {
@@ -505,6 +529,7 @@ async function refreshAuthState() {
       sellerDraftsEmpty.hidden = false;
     }
   } catch (error) {
+    if (requestId !== authStateRequestId) return;
     console.warn("WOE session check unavailable", error);
     currentAuthUser = null;
     editingDraftId = null;
@@ -566,7 +591,8 @@ authForm.addEventListener("submit", async event => {
 });
 
 document.querySelector("#auth-logout").addEventListener("click", async () => {
-  // Invalidate private draft requests before the logout network round-trip.
+  // Invalidate pending session and private-draft requests before logout yields.
+  authStateRequestId++;
   sellerDraftRequestId++;
   currentAuthUser = null;
   sellerDraftsGrid.replaceChildren();
@@ -654,10 +680,10 @@ sellerCancelEdit.addEventListener("click", () => {
 });
 document.querySelector("#seller-refresh").addEventListener("click", loadSellerDrafts);
 window.addEventListener("woe:language-change", applySellerLanguage);
-// Cookies are shared between tabs. Revalidate when this tab becomes active.
-window.addEventListener("focus", () => { refreshAuthState(); });
+// Cookies are shared between tabs. Hide prior-session data before revalidation.
+window.addEventListener("focus", prepareForSessionRevalidation);
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") refreshAuthState();
+  if (document.visibilityState === "visible") prepareForSessionRevalidation();
 });
 applySellerLanguage();
 
