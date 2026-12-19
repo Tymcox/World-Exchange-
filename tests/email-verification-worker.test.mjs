@@ -296,8 +296,8 @@ test("concurrent password setup redemptions cannot overwrite the winning passwor
   const user = { id:"user-password-race", email_normalized:"race-password@example.com", status:"pending", email_verified_at:"2026-12-19T00:00:00.000Z", password_hash:null, password_salt:null };
   const setupRow = { id:"setup-race", user_id:user.id, token_hash:await tokenHash(setupToken), expires_at:"2026-12-20T00:00:00.000Z", created_at:"2026-12-19T00:00:00.000Z", consumed_at:null };
   const db = new FakeD1({ user, passwordSetupToken:setupRow });
-  const fixedNow = NativeDate.parse("2026-12-19T12:00:00.000Z");
   const NativeDate = Date;
+  const fixedNow = NativeDate.parse("2026-12-19T12:00:00.000Z");
   globalThis.Date = class extends NativeDate {
     constructor(...args) { super(...(args.length ? args : [fixedNow])); }
     static now() { return fixedNow; }
