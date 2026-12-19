@@ -9,8 +9,7 @@ const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8")
 
 test("registration creates a pending account without an authenticated session", () => {
   const start = worker.indexOf("async function handleRegister");
-  const end = worker.indexOf("
-async function handleLogin", start);
+  const end = worker.indexOf("\nasync function handleLogin", start);
   const register = worker.slice(start, end);
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
   assert.match(register, /const registrationTask = \(async \(\) => \{/);
