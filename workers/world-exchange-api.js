@@ -103,6 +103,11 @@ async function incrementRateLimit(env, bucketKey) {
       env.DB.prepare(
         "DELETE FROM password_setup_tokens WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR expires_at < ?",
       ).bind(tokenRetentionCutoff, tokenRetentionCutoff).run().catch(() => {}),
+      // Remove only expired sessions, in bounded batches. The expiry predicate
+      // makes concurrent cleanup safe and never touches a still-valid session.
+      env.DB.prepare(
+        "DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < ? ORDER BY expires_at LIMIT 100)",
+      ).bind(new Date(now * 1000).toISOString()).run().catch(() => {}),
     ]);
   }
   return Number(row?.attempts || 0) <= RATE_MAX_ATTEMPTS;
@@ -136,7 +141,7 @@ async function createSession(userId, env) {
 }
 
 async function currentUser(request, env) {
-  const token = readCookie(request, "woe_session");
+  const token = readCookie(request, "__Host-woe_session");
   if (!token) return null;
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(
@@ -336,7 +341,7 @@ async function handleResendVerification(request, env, ctx) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
-  if (!(await rateLimitPair(request, env, "resend", email))) {
+  if (!(await rateLimit(request, env, "resend"))) {
     return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
   }
 
@@ -447,17 +452,17 @@ async function handleLogin(request, env, ctx) {
   const token = await createSession(user.id, env);
   await audit(env, user.id, "auth.login", "user", user.id);
   return json({ user: { id: user.id, email: user.email, status: user.status } }, 200, {
-    "Set-Cookie": `woe_session=${token}; ${cookieOptions(SESSION_TTL_SECONDS)}`,
+    "Set-Cookie": `__Host-woe_session=${token}; ${cookieOptions(SESSION_TTL_SECONDS)}`,
   });
 }
 
 async function handleLogout(request, env) {
-  const token = readCookie(request, "woe_session");
+  const token = readCookie(request, "__Host-woe_session");
   if (token) {
     const tokenHash = await sha256(token);
     await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
   }
-  return json({ ok: true }, 200, { "Set-Cookie": `woe_session=; ${cookieOptions(0)}` });
+  return json({ ok: true }, 200, { "Set-Cookie": `__Host-woe_session=; ${cookieOptions(0)}` });
 }
 
 /**
