@@ -395,9 +395,10 @@ async function refreshAuthState() {
     const response = await fetch("/api/auth/me", {credentials:"same-origin", headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Session lookup failed");
     const result = await response.json();
-    if (result.user) {
-      const label = result.user.displayName || result.user.email;
-      authAccountLabel.textContent = result.user.status === "active" ? label : label + currentAuthCopy().pending;
+    currentAuthUser = result.user || null;
+    if (currentAuthUser) {
+      const label = currentAuthUser.displayName || currentAuthUser.email;
+      authAccountLabel.textContent = currentAuthUser.status === "active" ? label : label + currentAuthCopy().pending;
       authAccount.hidden = false;
       document.querySelector("#auth-login-open").hidden = true;
       document.querySelector("#auth-register-open").hidden = true;
@@ -406,8 +407,21 @@ async function refreshAuthState() {
       document.querySelector("#auth-login-open").hidden = false;
       document.querySelector("#auth-register-open").hidden = false;
     }
+    const activeSeller = currentAuthUser?.status === "active";
+    sellerWorkspace.hidden = !activeSeller;
+    sellerLoginHint.hidden = activeSeller;
+    applySellerLanguage();
+    if (activeSeller) await loadSellerDrafts();
+    else {
+      sellerDraftsGrid.replaceChildren();
+      sellerDraftsEmpty.hidden = false;
+    }
   } catch (error) {
     console.warn("WOE session check unavailable", error);
+    currentAuthUser = null;
+    sellerWorkspace.hidden = true;
+    sellerLoginHint.hidden = false;
+    applySellerLanguage();
   }
 }
 
