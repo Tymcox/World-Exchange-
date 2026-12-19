@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "workers/world-exchange-api.js"
+      - "workers/listings-api.js"
       - ".github/workflows/worker-api-ci.yml"
 
 permissions:
