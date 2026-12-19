@@ -8,6 +8,7 @@ const migration = await readFile(new URL("../migrations/0005_email_verification.
 const passwordSetupMigration = await readFile(new URL("../migrations/0008_password_setup_after_verification.sql", import.meta.url), "utf8");
 const legacyRecoveryMigration = await readFile(new URL("../migrations/0009_legacy_account_reverification.sql", import.meta.url), "utf8");
 const contract = await readFile(new URL("../docs/email-verification.md", import.meta.url), "utf8");
+const workerSource = await readFile(new URL("../workers/world-exchange-api.js", import.meta.url), "utf8");
 
 test("email verification migration adds a timestamp without changing existing account status values", () => {
   assert.match(migration, /ALTER TABLE users ADD COLUMN email_verified_at TEXT/i);
@@ -81,4 +82,20 @@ test("legacy active accounts are moved to mailbox re-verification and their old 
   assert.match(legacyRecoveryMigration, /password_iterations = NULL/i);
   assert.match(legacyRecoveryMigration, /DELETE FROM sessions/i);
   assert.doesNotMatch(legacyRecoveryMigration, /DROP TABLE/i);
+});
+
+
+test("legacy unverified active and pending accounts both lose old password credentials", () => {
+  assert.match(legacyRecoveryMigration, /status IN \('active', 'pending'\)/i);
+  assert.match(legacyRecoveryMigration, /email_verified_at IS NULL/i);
+  assert.match(legacyRecoveryMigration, /password_hash = NULL/i);
+  assert.match(legacyRecoveryMigration, /password_salt = NULL/i);
+  assert.match(legacyRecoveryMigration, /password_iterations = NULL/i);
+});
+
+test("rate-limit pruning uses a five-minute deduplicated database gate, not a one-second modulo", () => {
+  assert.match(workerSource, /Math\.floor\(now \/ 300\) \* 300/);
+  assert.match(workerSource, /__maintenance__:auth-rate-limit-prune/);
+  assert.match(workerSource, /RETURNING bucket_key/);
+  assert.doesNotMatch(workerSource, /now % 300 === 0/);
 });
