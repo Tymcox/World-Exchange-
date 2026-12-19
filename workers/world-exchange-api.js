@@ -126,10 +126,10 @@ async function currentUser(request, env) {
   if (!token) return null;
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(
-    "SELECT u.id, u.email_normalized AS email, u.status, p.display_name, p.first_name, p.last_name, p.country_code, p.locale, s.id AS session_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
+    "SELECT u.id, u.email_normalized AS email, u.status, u.email_verified_at, p.display_name, p.first_name, p.last_name, p.country_code, p.locale, s.id AS session_id FROM sessions s JOIN users u ON u.id = s.user_id LEFT JOIN user_profiles p ON p.user_id = u.id WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
   ).bind(tokenHash, new Date().toISOString()).first();
   // Invalidate legacy sessions created before email verification was introduced.
-  if (!row || row.status !== "active") return null;
+  if (!row || row.status !== "active" || !row.email_verified_at) return null;
   await env.DB.prepare("UPDATE sessions SET last_seen_at = ? WHERE id = ?")
     .bind(new Date().toISOString(), row.session_id).run();
   return row;
@@ -381,7 +381,7 @@ async function handleLogin(request, env, ctx) {
   }
 
   const user = await env.DB.prepare(
-    "SELECT id, email_normalized AS email, password_hash, password_salt, password_iterations, status FROM users WHERE email_normalized = ? LIMIT 1",
+    "SELECT id, email_normalized AS email, password_hash, password_salt, password_iterations, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1",
   ).bind(email).first();
 
   if (!user) {
@@ -396,7 +396,7 @@ async function handleLogin(request, env, ctx) {
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
-  if (!safeEqual(candidate, user.password_hash) || user.status !== "active") {
+  if (!safeEqual(candidate, user.password_hash) || user.status !== "active" || !user.email_verified_at) {
     // Preserve the security audit trail without adding account-specific D1
     // work to the HTTP response path.
     const auditTask = audit(env, user.id, "auth.login_failed", "user", user.id)
