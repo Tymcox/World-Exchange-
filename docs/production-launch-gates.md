@@ -56,7 +56,7 @@ This checklist records verified release gates, not a claim that production is re
 - Adds idempotent migration `0006_seed_categories.sql` for six first-party platform categories. It imports no third-party catalogue records.
 - No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
 - Draft editing/deletion, image upload/moderation and admin review/publish workflow remain unimplemented.
-- A fresh Codex code/security review was requested for the current PR #15 head; no completed review receipt has been recorded yet.
+- A fresh Codex code review is running on code-equivalent head `7fae489c12e146dd0fe67b8d4b9cf35727ec3c61`; subsequent `dd012...` changes only remove temporary branch-specific workflow triggers. No independent security review receipt has been recorded.
 
 ### Related history
 
