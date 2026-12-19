@@ -52,7 +52,7 @@ test("verification redemption uses a unique per-request marker and maintenance p
   assert.ok(verify.includes('crypto.randomUUID().replace(/-/g, "")'));
   assert.ok(verify.includes(".bind(tokenHash, consumptionMarker)"));
   assert.match(verify, /consumptionMarker, tokenHash, now/);
-  assert.match(verify, /consumed_at = \?\)\)\.bind\(tokenHash, consumptionMarker/);
+  assert.ok(verify.includes("WHERE token_hash = ? AND consumed_at = ?)"));
   const cleanupStart = worker.indexOf("async function incrementRateLimit");
   const cleanupEnd = worker.indexOf("async function rateLimit", cleanupStart);
   const cleanup = worker.slice(cleanupStart, cleanupEnd);
