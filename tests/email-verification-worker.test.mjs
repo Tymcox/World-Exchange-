@@ -27,7 +27,11 @@ class FakeStatement {
       const user = [...this.db.users.values()].find((item) => item.email_normalized === v[0]);
       return user ? { id: user.id, email: user.email_normalized, status: user.status } : null;
     }
-    if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM password_setup_tokens")) {\n      const token = this.db.passwordSetupTokens.find((item) => item.token_hash === v[0] && item.created_at === v[1]);\n      return token ? { id: token.user_id } : null;\n    }\n    if (s.includes("SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ?")) {
+    if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM password_setup_tokens")) {
+      const token = this.db.passwordSetupTokens.find((item) => item.token_hash === v[0] && item.created_at === v[1]);
+      return token ? { id: token.user_id } : null;
+    }
+    if (s.includes("SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ?")) {
       return this.db.tokens.find((item) => item.user_id === v[0] && item.created_at > v[1]) || null;
     }
     if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens")) {
@@ -61,7 +65,8 @@ class FakeStatement {
 class FakeD1 {
   constructor({ user, token, rateLimitRow } = {}) {
     this.users = new Map(user ? [[user.id, { ...user }]] : []);
-    this.tokens = token ? [{ ...token }] : [];\n    this.passwordSetupTokens = [];
+    this.tokens = token ? [{ ...token }] : [];
+    this.passwordSetupTokens = [];
     this.rateLimits = new Map();
     this.auditRows = [];
     this.sessions = [];
