@@ -44,6 +44,24 @@ test("verification tokens are cryptographically random, hashed, expiring, and si
   assert.match(worker, /email_verified_at = \?/);
 });
 
+test("verification redemption uses a unique per-request marker and maintenance prunes token history", () => {
+  const start = worker.indexOf("async function handleVerifyEmail");
+  const end = worker.indexOf("const PASSWORD_SETUP_TTL_SECONDS", start);
+  const verify = worker.slice(start, end);
+  assert.match(verify, /const consumptionMarker = now\.replace/);
+  assert.match(verify, /SET consumed_at = \? WHERE token_hash = \?/);
+  assert.match(verify, /consumptionMarker, tokenHash, now/);
+  assert.match(verify, /consumed_at = \?\)\)\.bind\(tokenHash, consumptionMarker/);
+  const cleanupStart = worker.indexOf("async function incrementRateLimit");
+  const cleanupEnd = worker.indexOf("async function rateLimit", cleanupStart);
+  const cleanup = worker.slice(cleanupStart, cleanupEnd);
+  assert.match(cleanup, /tokenRetentionCutoff/);
+  assert.match(cleanup, /DELETE FROM email_verification_tokens/);
+  assert.match(cleanup, /DELETE FROM password_setup_tokens/);
+  assert.match(cleanup, /consumed_at IS NOT NULL AND consumed_at < \?/);
+  assert.match(cleanup, /expires_at < \?/);
+});
+
 test("verification and resend routes are wired and rate limited", () => {
   assert.match(worker, /path === "\/api\/auth\/verify-email"/);
   assert.match(worker, /path === "\/api\/auth\/resend-verification"/);
