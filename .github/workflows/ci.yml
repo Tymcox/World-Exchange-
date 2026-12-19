@@ -3,7 +3,7 @@ name: WORLD OF EXCHANGE CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/listing-drafts]
 
 permissions:
   contents: read
