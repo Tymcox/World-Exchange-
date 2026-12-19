@@ -123,3 +123,10 @@ test("tablet header keeps the signed-in logout control visible", () => {
   assert.match(styles, /#auth-login-open,\.language\{display:none\}/);
   assert.doesNotMatch(styles, /\.header-actions \.button-quiet,\.language\{display:none\}/);
 });
+
+test("legacy users receive a generic email re-verification recovery link after login failure", () => {
+  assert.match(app, /loginRecovery/);
+  assert.match(app, /error\.status = response\.status/);
+  assert.match(app, /authMode === "login" && error\.status === 401/);
+  assert.match(app, /verify-email\.html\?email=/);
+});
