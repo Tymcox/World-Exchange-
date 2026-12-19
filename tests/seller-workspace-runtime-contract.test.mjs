@@ -25,8 +25,8 @@ test("seller UI creates drafts and refreshes the private seller list", () => {
   assert.match(worker, /path === "\/api\/listings\/drafts"/);
   assert.match(worker, /path === "\/api\/listings\/mine"/);
   assert.match(proxy, /ALLOWED_LISTING_ROUTES/);
-  assert.match(proxy, /api\\/listings\\/drafts/);
-  assert.match(proxy, /api\\/listings\\/mine/);
+  assert.ok(proxy.includes("/api/listings/drafts"));
+  assert.ok(proxy.includes("/api/listings/mine"));
 });
 
 test("seller-provided text is rendered as text and not injected as HTML", () => {
