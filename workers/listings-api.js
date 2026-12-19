@@ -92,8 +92,8 @@ export async function handleCreateDraftListing(request, env, user) {
   try {
     const results = await env.DB.batch([
       env.DB.prepare(
-        "INSERT INTO listings (id, seller_id, category_id, title, description, country_code, region, city, locale, currency, price_minor, sale_type, status, source_kind, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'woe', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ? AND status = 'active')",
-      ).bind(id, user.id, categoryId, title, description, countryCode, region, city, locale, currency, priceMinor, saleType, createdAt, createdAt, user.id),
+        "INSERT INTO listings (id, seller_id, category_id, title, description, country_code, region, city, locale, currency, price_minor, sale_type, status, source_kind, created_at, updated_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', 'woe', ?, ? WHERE EXISTS (SELECT 1 FROM users WHERE id = ? AND status = 'active') AND EXISTS (SELECT 1 FROM categories WHERE id = ? AND active = 1)",
+      ).bind(id, user.id, categoryId, title, description, countryCode, region, city, locale, currency, priceMinor, saleType, createdAt, createdAt, user.id, categoryId),
       env.DB.prepare(
         "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) SELECT ?, ?, 'listing.draft_created', 'listing', ?, ?, ? WHERE changes() = 1",
       ).bind(crypto.randomUUID(), user.id, id, JSON.stringify({ categoryId, countryCode, currency, saleType }), createdAt),
