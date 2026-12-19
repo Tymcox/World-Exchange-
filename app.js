@@ -318,9 +318,7 @@ authForm.addEventListener("submit", async event => {
         ? currentAuthCopy().loginSuccess
         : currentAuthCopy().pendingLogin;
     }
-    await window.addEventListener("woe:language-change", applyAuthLanguage);
-applyAuthLanguage();
-refreshAuthState();
+    await refreshAuthState();
   } catch (error) {
     authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
   } finally {
@@ -341,4 +339,6 @@ document.querySelector("#auth-logout").addEventListener("click", async () => {
   }
 });
 
+window.addEventListener("woe:language-change", applyAuthLanguage);
+applyAuthLanguage();
 refreshAuthState();
