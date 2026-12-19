@@ -23,7 +23,9 @@ test("seller UI creates drafts and refreshes the private seller list", () => {
   assert.match(html, /id="seller-listing-form"/);
   assert.match(html, /id="seller-drafts-grid"/);
   assert.match(worker, /path === "\/api\/listings\/drafts"/);
-  assert.match(worker, /path === "\/api\/listings\/mine"/);\n  assert.match(worker, /u\\.email_verified_at/);\n  assert.match(listings, /email_verified_at IS NOT NULL/);
+  assert.match(worker, /path === "\/api\/listings\/mine"/);
+  assert.ok(worker.includes("u.email_verified_at"));
+  assert.ok(listings.includes("email_verified_at IS NOT NULL"));
   assert.match(proxy, /ALLOWED_LISTING_ROUTES/);
   assert.ok(proxy.includes("/api/listings/drafts"));
   assert.ok(proxy.includes("/api/listings/mine"));
