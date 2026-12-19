@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const initialMigration = await readFile(new URL("../migrations/0001_initial_schema.sql", import.meta.url), "utf8");
 const passwordMigration = await readFile(new URL("../migrations/0002_add_password_derivation_columns.sql", import.meta.url), "utf8");
-const migration = await readFile(new URL("../migrations/0005_email_verification.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/0005_email_verification.sql", import.meta.url), "utf8");\nconst passwordSetupMigration = await readFile(new URL("../migrations/0008_password_setup_after_verification.sql", import.meta.url), "utf8");
 const contract = await readFile(new URL("../docs/email-verification.md", import.meta.url), "utf8");
 
 test("email verification migration adds a timestamp without changing existing account status values", () => {
@@ -17,6 +17,16 @@ test("verification tokens store only a unique hash and expiry metadata", () => {
   assert.match(migration, /expires_at TEXT NOT NULL/i);
   assert.match(migration, /consumed_at TEXT/i);
   assert.doesNotMatch(migration, /raw_token|token_value|verification_url/i);
+});
+
+test("password setup tokens are hashed, expiring, single-use, and one-per-account", () => {
+  assert.match(passwordSetupMigration, /CREATE TABLE password_setup_tokens/i);
+  assert.match(passwordSetupMigration, /token_hash TEXT NOT NULL UNIQUE/i);
+  assert.match(passwordSetupMigration, /expires_at TEXT NOT NULL/i);
+  assert.match(passwordSetupMigration, /consumed_at TEXT/i);
+  assert.match(passwordSetupMigration, /REFERENCES users\(id\) ON DELETE CASCADE/i);
+  assert.match(passwordSetupMigration, /CREATE UNIQUE INDEX idx_password_setup_tokens_one_outstanding[\s\S]*WHERE consumed_at IS NULL/i);
+  assert.doesNotMatch(passwordSetupMigration, /raw_token|token_value/i);
 });
 
 test("token ownership cascades and each account has at most one outstanding token", () => {
