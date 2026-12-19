@@ -499,6 +499,20 @@ test("failed login for an existing account does not perform a response-path audi
     status: "active",
   };
   const db = new FakeD1({ user });
+  const originalPrepare = db.prepare.bind(db);
+  let releaseAudit;
+  const auditGate = new Promise((resolve) => { releaseAudit = resolve; });
+  db.prepare = (sql) => {
+    const statement = originalPrepare(sql);
+    if (sql.startsWith("INSERT INTO audit_logs")) {
+      const originalRun = statement.run.bind(statement);
+      statement.run = async () => {
+        await auditGate;
+        return originalRun();
+      };
+    }
+    return statement;
+  };
   const backgroundTasks = [];
   const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
   const response = await worker.fetch(request("/api/auth/login", {
@@ -509,7 +523,8 @@ test("failed login for an existing account does not perform a response-path audi
   assert.equal(response.status, 401);
   assert.equal((await response.json()).error, "Neplatný e-mail nebo heslo.");
   assert.equal(backgroundTasks.length, 1, "failed-login audit must be scheduled outside the response path");
-  assert.equal(db.auditRows.length, 0, "audit write must not complete before the response");
+  assert.equal(db.auditRows.length, 0, "the HTTP response must not wait for the audit write");
+  releaseAudit();
   await Promise.all(backgroundTasks);
   assert.equal(db.auditRows.length, 1, "failed login must remain available in the audit trail");
   assert.equal(db.auditRows[0][2], "auth.login_failed");
