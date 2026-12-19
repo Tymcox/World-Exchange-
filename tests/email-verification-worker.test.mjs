@@ -499,12 +499,18 @@ test("failed login for an existing account does not perform a response-path audi
     status: "active",
   };
   const db = new FakeD1({ user });
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
   const response = await worker.fetch(request("/api/auth/login", {
     email: user.email_normalized,
     password: "A-wrong-test-password-123",
-  }), { DB: db, PASSWORD_PEPPER: pepper });
+  }), { DB: db, PASSWORD_PEPPER: pepper }, ctx);
 
   assert.equal(response.status, 401);
   assert.equal((await response.json()).error, "Neplatný e-mail nebo heslo.");
-  assert.equal(db.auditRows.length, 0, "failed login must not add a known-account-only D1 round trip");
+  assert.equal(backgroundTasks.length, 1, "failed-login audit must be scheduled outside the response path");
+  assert.equal(db.auditRows.length, 0, "audit write must not complete before the response");
+  await Promise.all(backgroundTasks);
+  assert.equal(db.auditRows.length, 1, "failed login must remain available in the audit trail");
+  assert.equal(db.auditRows[0][2], "auth.login_failed");
 });
