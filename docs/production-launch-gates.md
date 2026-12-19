@@ -7,7 +7,7 @@ This checklist records release gates, not a claim that production is ready. A ch
 ## Release status
 
 - [ ] Production API Worker is created separately from the test Worker.
-- [ ] Production D1 database is created separately from `world-exchange-test`.
+- [x] Separate production D1 database has been created in the EU jurisdiction; application schema and migrations are not yet applied.
 - [ ] Production Pages service binding points only to the production API Worker.
 - [ ] Production secrets and service bindings are configured and verified without exposing secret values.
 - [ ] The production database migrations are applied in order and verified.
@@ -34,9 +34,10 @@ This checklist records release gates, not a claim that production is ready. A ch
 - The Pages project has no canonical production deployment (`canonical_deployment` is null). Its latest deployment is a successful preview from `feature/auth-flow-frontend`, commit `5e25817e23d08936c5792b3795ff9f3a9dd61647`, created 2026-12-15.
 - Both Pages preview and production service configurations currently bind `WOE_API` to `world-exchange-api-test`. Production must not remain pointed at the test Worker.
 - The only WORLD OF EXCHANGE API Worker found in the account is `world-exchange-api-test`. It is bound to D1 `world-exchange-test`; its workers.dev hostname is enabled. No separate production API Worker was found.
-- The account's D1 database inventory contains `world-exchange-test` and an unrelated `zakazkomat` database. No separate WORLD OF EXCHANGE production database was found.
+- The account's D1 database inventory contains `world-exchange-test`, `world-exchange-production`, and an unrelated `zakazkomat` database.
+- New production D1 database: `world-exchange-production`, UUID `079e44e9-a214-4898-b97e-7538a1933c53`, jurisdiction `eu` (created in EEUR), read replication disabled. It is intentionally empty: no application tables or migrations have been applied. It is not bound to a Worker or Pages project.
 - The account's zone list returned no zones; the intended custom domain is therefore not currently connected in this account.
-- The test D1 database has the `0005_email_verification.sql` migration recorded in `d1_migrations` and the `email_verification_tokens` table plus its expected indexes. This verifies the test database only, not a production database.
+- The test D1 database has the `0005_email_verification.sql` migration recorded in `d1_migrations` and the `email_verification_tokens` table plus its expected indexes. This verifies the test database only, not the new production database.
 - Worker query-string redaction is enabled. No secret values were read or exposed.
 
 ## Test catalogue and marketplace limits
@@ -51,7 +52,7 @@ This checklist records release gates, not a claim that production is ready. A ch
 |---|---|---|
 | Pages | `world-of-exchange` | Confirm a canonical production deployment and custom-domain routing |
 | API Worker | `world-exchange-api-test` | Separate production Worker |
-| D1 | `world-exchange-test` | Separate production database |
+| D1 | `world-exchange-test` | `world-exchange-production` created, still empty |
 | Pages service binding | Preview and production both point to test Worker | Production binding must target production Worker |
 | Email | Test delivery configuration not fully verified | Verified sender domain, production credentials and private service binding |
 | Domain | `world-of-exchange.pages.dev` only | Add `worldofexchange.com`, verify DNS and TLS |
@@ -61,7 +62,7 @@ This checklist records release gates, not a claim that production is ready. A ch
 1. Complete PR #13's independent security review. Resolve any findings and rerun all CI workflows.
 2. Integrate the reviewed PR #13 changes into PR #11's integration branch; keep both changes unmerged from `main` until the complete integration has passed review and preview tests.
 3. Deploy the reviewed integration only to an isolated Pages preview. Verify authentication, cookies, registration, resend, email verification, and failure behavior without creating real customer records.
-4. Create a separate production D1 database and API Worker. Keep them disconnected from public Pages traffic while configuring and testing.
+4. Create a separate production API Worker. Keep it disconnected from public Pages traffic while configuring and testing.
 5. Review the migration sequence against the new production database, take a backup, apply migrations in order, and verify by read-back before routing any production traffic.
 6. Configure production origin, private email-delivery service binding, verified sender domain and production credentials. Verify configuration presence and behavior without printing secret values.
 7. Add and verify the custom domain, DNS, TLS and canonical redirects.
@@ -71,4 +72,4 @@ This checklist records release gates, not a claim that production is ready. A ch
 
 ## Evidence log
 
-Record each gate with date, operator, exact resource name, result, and a link to the relevant CI run, PR, deployment or verification output. Never record secret values, session tokens, personal data or payment data here.
+Record each gate with date, operator, exact resource name, result, and a link to the relevant CI run, PR, deployment or verification output. Never record secret values, session tokens, personal data or payment data.
