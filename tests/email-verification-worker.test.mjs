@@ -53,8 +53,16 @@ class FakeStatement {
       this.db.auditRows.push(v);
     } else if (s.startsWith("DELETE FROM auth_rate_limits")) {
       for (const [key, row] of this.db.rateLimits) {
-        if (row.window_started_at < v[0]) this.db.rateLimits.delete(key);
+        if (key !== "__maintenance__:auth-rate-limit-prune" && row.window_started_at < v[0]) this.db.rateLimits.delete(key);
       }
+    } else if (s.startsWith("DELETE FROM email_verification_tokens")) {
+      this.db.tokens = this.db.tokens.filter((item) =>
+        !((item.consumed_at !== null && item.consumed_at < v[0]) || item.expires_at < v[1])
+      );
+    } else if (s.startsWith("DELETE FROM password_setup_tokens")) {
+      this.db.passwordSetupTokens = this.db.passwordSetupTokens.filter((item) =>
+        !((item.consumed_at !== null && item.consumed_at < v[0]) || item.expires_at < v[1])
+      );
     } else if (s.startsWith("UPDATE sessions SET last_seen_at")) {
       this.db.sessionTouchCount = (this.db.sessionTouchCount || 0) + 1;
     } else if (s.startsWith("DELETE FROM sessions")) {
@@ -664,9 +672,14 @@ test("overlength login performs dummy PBKDF2 for both known and unknown email ad
   }
 });
 
-test("expired authentication rate-limit buckets are periodically pruned", async () => {
+test("expired authentication buckets and stale verification tokens are periodically pruned", async () => {
   const db = new FakeD1();
   db.rateLimits.set("stale-bucket", { window_started_at: -90000, attempts: 2 });
+  db.tokens.push({ id: "expired-email-token", user_id: "u1", token_hash: "expired", expires_at: new Date(-700000000).toISOString(), consumed_at: null });
+  db.tokens.push({ id: "old-consumed-email-token", user_id: "u1", token_hash: "old-consumed", expires_at: new Date(100000000).toISOString(), consumed_at: new Date(-700000000).toISOString() });
+  db.tokens.push({ id: "fresh-email-token", user_id: "u1", token_hash: "fresh", expires_at: new Date(100000000).toISOString(), consumed_at: null });
+  db.passwordSetupTokens.push({ id: "expired-setup-token", user_id: "u1", token_hash: "expired-setup", expires_at: new Date(-700000000).toISOString(), consumed_at: null });
+  db.passwordSetupTokens.push({ id: "fresh-setup-token", user_id: "u1", token_hash: "fresh-setup", expires_at: new Date(100000000).toISOString(), consumed_at: null });
   const originalNow = Date.now;
   Date.now = () => 300000;
   try {
@@ -676,6 +689,11 @@ test("expired authentication rate-limit buckets are periodically pruned", async 
     }), { DB: db, PASSWORD_PEPPER: pepper });
     assert.equal(response.status, 401);
     assert.equal(db.rateLimits.has("stale-bucket"), false, "expired identity buckets must be removed");
+    assert.equal(db.tokens.some((item) => item.id === "expired-email-token"), false, "expired email tokens must be removed");
+    assert.equal(db.tokens.some((item) => item.id === "old-consumed-email-token"), false, "old consumed email tokens must be removed");
+    assert.equal(db.tokens.some((item) => item.id === "fresh-email-token"), true, "fresh outstanding email tokens must be retained");
+    assert.equal(db.passwordSetupTokens.some((item) => item.id === "expired-setup-token"), false, "expired password-setup tokens must be removed");
+    assert.equal(db.passwordSetupTokens.some((item) => item.id === "fresh-setup-token"), true, "fresh password-setup tokens must be retained");
   } finally {
     Date.now = originalNow;
   }
