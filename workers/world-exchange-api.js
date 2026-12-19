@@ -287,8 +287,8 @@ async function handleSetPassword(request, env) {
     return json({ error: "Příliš mnoho pokusů. Ověřte e-mail znovu." }, 429);
   }
 
-  const dummySalt = base64url(crypto.getRandomValues(new Uint8Array(16)));
-  await derivePassword("registration-response-work", dummySalt, env.PASSWORD_PEPPER);
+  const salt = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  const passwordHash = await derivePassword(password, salt, env.PASSWORD_PEPPER);
   const now = new Date().toISOString();
   const results = await env.DB.batch([
     env.DB.prepare("UPDATE password_setup_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NOT NULL)").bind(now, tokenHash, now),
