@@ -38,6 +38,23 @@ test("seller edit state is cleared when the signed-in account changes", () => {
   assert.match(app, /sellerCancelEdit\.hidden = true/);
 });
 
+
+test("cross-tab revalidation hides the previous seller drafts before checking the shared session", () => {
+  const start = app.indexOf("function prepareForSessionRevalidation()");
+  const end = app.indexOf("async function refreshAuthState()", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const revalidation = app.slice(start, end);
+  assert.match(revalidation, /authStateRequestId\+\+/);
+  assert.match(revalidation, /sellerDraftRequestId\+\+/);
+  assert.match(revalidation, /sellerDraftsGrid\.replaceChildren\(\)/);
+  assert.match(revalidation, /sellerWorkspace\.hidden = true/);
+  assert.match(revalidation, /refreshAuthState\(\)/);
+  assert.ok(revalidation.indexOf("sellerWorkspace.hidden = true") < revalidation.indexOf("refreshAuthState()"));
+  assert.match(app, /if \(requestId !== authStateRequestId\) return;/);
+  assert.match(app, /window\.addEventListener\("focus", prepareForSessionRevalidation\)/);
+});
+
 test("seller-provided text is rendered as text and not injected as HTML", () => {
   assert.match(app, /title\.textContent = draft\.title/);
   assert.match(app, /description\.textContent = draft\.description/);
