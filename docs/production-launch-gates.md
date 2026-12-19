@@ -20,7 +20,7 @@ This checklist records verified release gates, not a claim that production is re
 
 ## Verified GitHub state (2026-12-19)
 
-- PR #11, “Integrate secure account registration and email verification”, is open, unmerged and explicitly in draft. Its current head is `b75ab0ee575dc46db263dc3e97e3dc7aab316e61`; base is `main`. Do not merge or deploy before all review gates are satisfied.
+- PR #11, “Integrate secure account registration and email verification”, is open, unmerged and explicitly in draft. Its current head is `82443f729a562b2410df49492800f0f3fc3dcae3`; base is `main`. Do not merge or deploy before all review gates are satisfied.
 - PR #13, “Fix authentication timing side channels”, is closed and merged into PR #11's integration branch, not into `main`. Its head was `aa9471ce583935f0f5d77f7f106e1481448e0482`; merge commit is `06e9b22c99b390c978cae2f8864136fbcf33803c`.
 - All five GitHub Actions workflows passed for the exact PR #13 head `aa9471ce583935f0f5d77f7f106e1481448e0482`. This confirms CI only, not security approval.
 - The integration Worker source now queues the account lookup and verification delivery in a background task for both new and duplicate registration attempts, with `ctx.waitUntil` when available. However, the current review thread for duplicate-registration timing remains unresolved; require a fresh reviewer decision and regression-test confirmation before closing the gate.
