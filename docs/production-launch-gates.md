@@ -26,7 +26,7 @@ This checklist records verified release gates, not a claim that production is re
 - Current head: \`82443f729a562b2410df49492800f0f3fc3dcae3\`.
 - All five GitHub Actions workflows passed for this exact head: main CI, Worker API CI, Auth Proxy CI, Email Verification Implementation CI and Email Verification Migration CI.
 - The integration branch includes email verification, deferred registration work, asynchronous failed-login audit, rate-limit cleanup, localized auth dialog (CS/EN/DE), responsive logout fix and the empty core marketplace schema migration.
-- A fresh independent code/security review was requested against this exact SHA. No completed review receipt for this SHA has been recorded. PR #11 remains Draft.
+- Latest code changes add mailbox-owner password setup after email verification, remove all password credentials from pending registrations, require the persisted `email_verified_at` marker for both login and session lookup, and make login throttling IP-only. All five GitHub Actions workflows pass on exact head `43bb4807120b30d5033000f71b9194a0701ba127`; all inline review threads are resolved. Fresh code and independent security reviews have been requested for this exact head but no completed receipt is recorded yet. PR #11 remains Draft.
 
 ### PR #12 — this launch-gate documentation
 
@@ -44,8 +44,8 @@ This checklist records verified release gates, not a claim that production is re
 
 - URL: https://github.com/Tymcox/World-Exchange-/pull/15
 - State: open, Draft; stacked on `integration/auth-email-launch`, not targeted at `main`.
-- Current head: `dd012160569190bda91c6f8e4a76ef0038eef8f6`; all five GitHub Actions workflows passed on this exact commit.
-- Base: latest integration head `98a3b380de11e9827f4cf60928c6c03b0d83d784`; GitHub reports the PR as clean/mergeable.
+- Current head: `b7ceead59764b91c5ec9fdf532c47f9412f8bc59`; all five GitHub Actions workflows passed on this exact commit, but this PR is based on the older PR #11 head and must be rebased after the updated PR #11 integration changes are accepted.
+- Base: `98a3b380de11e9827f4cf60928c6c03b0d83d784` (now stale relative to updated PR #11 head `43bb4807120b30d5033000f71b9194a0701ba127`). Rebase/reconcile before merge.
 - Adds `POST /api/listings/drafts` for active verified accounts, with bounded validation, category check, per-account/IP rate limiting and an audit event in the same D1 batch.
 - Adds `GET /api/listings/mine`, scoped to the current seller and `status='draft'`, with a hard limit of 50.
 - Adds a responsive seller workspace to the website, localized in Czech, English and German. It creates private drafts and displays only the signed-in seller's drafts; user text is rendered safely as text.
@@ -55,8 +55,8 @@ This checklist records verified release gates, not a claim that production is re
 - Registration rejects malformed email addresses before deferring persistence.
 - Adds idempotent migration `0006_seed_categories.sql` for six first-party platform categories. It imports no third-party catalogue records.
 - No publishing, partner imports, bids, orders, payments, image upload or commissions are enabled.
-- Draft editing/deletion, image upload/moderation and admin review/publish workflow remain unimplemented.
-- A fresh Codex code review is running on code-equivalent head `7fae489c12e146dd0fe67b8d4b9cf35727ec3c61`; subsequent `dd012...` changes only remove temporary branch-specific workflow triggers. No independent security review receipt has been recorded.
+- Draft editing and soft deletion are now implemented with seller ownership, verified-account and first-party `source_kind='woe'` guards, rate limits and audit events. Image upload/moderation and admin review/publish workflow remain unimplemented.
+- The PR has no independent security review receipt. Its branch must be reconciled with the latest PR #11 security changes before it can proceed.
 
 ### Related history
 
@@ -79,7 +79,7 @@ Read-only inspection on 2026-12-19:
 - The new \`0002_core_marketplace.sql\` migration exists in PR #11's integration branch. It creates empty core marketplace tables and defaults external imports, direct bidding and commissions to disabled. It has not been applied to production.
 - No Cloudflare zone for \`worldofexchange.com\` was found in the connected account.
 - Worker query-string redaction is enabled. No secret values were read or exposed.
-- No production Worker deployment, Pages production deployment, production D1 migration, production binding change, DNS change or paid-service activation was performed.
+- The test Worker currently has only the D1 and password-pepper bindings; an email-delivery binding is not configured. No production Worker deployment, Pages production deployment, production D1 migration, production binding change, DNS change or paid-service activation was performed.
 
 ## Marketplace and compliance limits
 
@@ -117,3 +117,12 @@ Read-only inspection on 2026-12-19:
 ## Evidence log
 
 Record each gate with date, operator, exact resource name, result and a link to the relevant CI run, PR, deployment or verification output. Never record secret values, session tokens, personal data or payment data.
+
+
+## Latest verification update — 2026-12-19
+
+- PR #11 latest head: `43bb4807120b30d5033000f71b9194a0701ba127`; all five workflows passed. It remains Draft while fresh code/security reviews are pending.
+- Registration now stores no password before mailbox verification. The verification page requires the mailbox owner to set a fresh password with a one-time, hashed, 24-hour setup token before the account becomes active.
+- Login and session lookup require the persisted email-verification marker. Login hard throttling is IP-only to prevent an attacker from locking out a victim by email.
+- PR #15 has seller draft editing and soft removal, but its base is stale and it must be reconciled with the latest PR #11 changes before merge.
+- Live Cloudflare read-back confirms both Pages environments still point `WOE_API` to `world-exchange-api-test`; the project has no custom domain and no canonical production deployment. The production D1 database remains empty. No production changes were made.
