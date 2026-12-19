@@ -169,5 +169,6 @@
     try { saved = localStorage.getItem("woe-locale") || "cs"; } catch {}
     if (select) select.addEventListener("change", () => { apply(select.value); window.dispatchEvent(new Event("woe:language-change")); });
     apply(saved);
+    window.dispatchEvent(new Event("woe:language-change"));
   });
 })();
