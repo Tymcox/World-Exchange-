@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
-const worker = await readFile(new URL("../workers/world-exchange-api.js", import.meta.url), "utf8");\nconst proxy = await readFile(new URL("../functions/api/listings/[[path]].js", import.meta.url), "utf8");
+const worker = await readFile(new URL("../workers/world-exchange-api.js", import.meta.url), "utf8");
+const proxy = await readFile(new URL("../functions/api/listings/[[path]].js", import.meta.url), "utf8");
 const listings = await readFile(new URL("../workers/listings-api.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../styles.css", import.meta.url), "utf8");
 
@@ -23,6 +24,9 @@ test("seller UI creates drafts and refreshes the private seller list", () => {
   assert.match(html, /id="seller-drafts-grid"/);
   assert.match(worker, /path === "\/api\/listings\/drafts"/);
   assert.match(worker, /path === "\/api\/listings\/mine"/);
+  assert.match(proxy, /ALLOWED_LISTING_ROUTES/);
+  assert.match(proxy, /api\\/listings\\/drafts/);
+  assert.match(proxy, /api\\/listings\\/mine/);
 });
 
 test("seller-provided text is rendered as text and not injected as HTML", () => {
