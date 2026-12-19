@@ -8,6 +8,7 @@ on:
       - ".github/workflows/auth-proxy-ci.yml"
   push:
     branches:
+      - feature/listing-drafts
       - work/auth-proxy-tests
 
 jobs:
