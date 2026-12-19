@@ -147,6 +147,7 @@ test("auth proxy forwards the email verification and resend endpoints", async ()
     assert.deepEqual(forwardedPaths, [
       "/api/auth/verify-email",
       "/api/auth/resend-verification",
+      "/api/auth/set-password",
     ]);
   } finally {
     globalThis.fetch = originalFetch;
