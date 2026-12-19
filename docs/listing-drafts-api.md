@@ -16,7 +16,7 @@ The form uses the first-party categories seeded by \`migrations/0006_seed_catego
 
 ### \`POST /api/listings/drafts\`
 
-Requires a valid same-origin session cookie belonging to an active, email-verified account. The Worker enforces same-origin mutation checks and a per-account/IP rate limit.
+Requires a valid same-origin session cookie belonging to an active, email-verified account. The Pages Function proxies the route through the configured `WOE_API` service binding, enforces an exact same-origin `Origin` check and a 16 KiB streaming body limit, then the Worker enforces the same-origin marker and a per-account/IP rate limit.
 
 Example request:
 
@@ -45,10 +45,11 @@ Requires the same active verified session. Returns only rows where \`seller_id\`
 
 - Every successful create request writes a seller-owned listing with \`status='draft'\` and \`source_kind='woe'\`.
 - Only active accounts can create or read drafts. The insert repeats the active-account check inside SQL to guard against a concurrent account suspension.
-- The listing and its audit event are written in one D1 batch.
+- The listing and its audit event are written in one D1 batch. The active seller and active category are both rechecked in the insert statement to close race windows.
 - Request bodies are capped at 16 KiB; title, description, region and city are bounded.
 - The endpoint does not publish listings, accept bids, import third-party listings, create orders or start payments.
 - No listing media is uploaded by this endpoint.
+- Both seller routes are explicitly allowlisted in the Pages proxy; session cookies stay on the same-origin Pages host.
 - Seller draft rendering uses DOM text nodes, not untrusted HTML.
 
 ## Not yet implemented
