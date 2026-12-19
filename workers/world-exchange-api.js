@@ -92,9 +92,18 @@ async function incrementRateLimit(env, bucketKey) {
     "INSERT INTO auth_rate_limits (bucket_key, window_started_at, attempts) VALUES ('__maintenance__:auth-rate-limit-prune', ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1 WHERE auth_rate_limits.window_started_at < excluded.window_started_at RETURNING bucket_key",
   ).bind(cleanupWindow).first().catch(() => null);
   if (cleanupGate) {
-    await env.DB.prepare(
-      "DELETE FROM auth_rate_limits WHERE bucket_key <> '__maintenance__:auth-rate-limit-prune' AND window_started_at < ?",
-    ).bind(now - 86400).run().catch(() => {});
+    const tokenRetentionCutoff = new Date((now - 7 * 86400) * 1000).toISOString();
+    await env.DB.batch([
+      env.DB.prepare(
+        "DELETE FROM auth_rate_limits WHERE bucket_key <> '__maintenance__:auth-rate-limit-prune' AND window_started_at < ?",
+      ).bind(now - 86400),
+      env.DB.prepare(
+        "DELETE FROM email_verification_tokens WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR expires_at < ?",
+      ).bind(tokenRetentionCutoff, tokenRetentionCutoff),
+      env.DB.prepare(
+        "DELETE FROM password_setup_tokens WHERE (consumed_at IS NOT NULL AND consumed_at < ?) OR expires_at < ?",
+      ).bind(tokenRetentionCutoff, tokenRetentionCutoff),
+    ]).catch(() => {});
   }
   return Number(row?.attempts || 0) <= RATE_MAX_ATTEMPTS;
 }
@@ -253,15 +262,19 @@ async function handleVerifyEmail(request, env) {
   }
 
   const now = new Date().toISOString();
+  // consumed_at doubles as a per-request marker. Extra fractional precision
+  // prevents two redemptions in the same millisecond from sharing ownership.
+  const markerNonce = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000;
+  const consumptionMarker = now.replace(/\.(\d{3})Z$/, (_, millis) => `.${millis}${String(markerNonce).padStart(6, "0")}Z`);
   const setupToken = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const setupTokenHash = await sha256(setupToken);
   const setupExpiresAt = new Date(Date.now() + PASSWORD_SETUP_TTL_SECONDS * 1000).toISOString();
   const results = await env.DB.batch([
-    env.DB.prepare("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')").bind(now, tokenHash, now),
-    env.DB.prepare("UPDATE users SET email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(now, tokenHash, now),
-    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, now),
-    env.DB.prepare("DELETE FROM password_setup_tokens WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) AND consumed_at IS NULL").bind(tokenHash, now),
-    env.DB.prepare("INSERT INTO password_setup_tokens (id, user_id, token_hash, expires_at, created_at) SELECT ?, user_id, ?, ?, ? FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at = ?)").bind(crypto.randomUUID(), setupTokenHash, setupExpiresAt, now, tokenHash, now, now),
+    env.DB.prepare("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')").bind(consumptionMarker, tokenHash, now),
+    env.DB.prepare("UPDATE users SET email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(now, tokenHash, consumptionMarker),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, consumptionMarker),
+    env.DB.prepare("DELETE FROM password_setup_tokens WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) AND consumed_at IS NULL").bind(tokenHash, consumptionMarker),
+    env.DB.prepare("INSERT INTO password_setup_tokens (id, user_id, token_hash, expires_at, created_at) SELECT ?, user_id, ?, ?, ? FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at = ?)").bind(crypto.randomUUID(), setupTokenHash, setupExpiresAt, now, tokenHash, consumptionMarker, now),
   ]);
 
   if (Number(results?.[0]?.meta?.changes || 0) !== 1 ||
