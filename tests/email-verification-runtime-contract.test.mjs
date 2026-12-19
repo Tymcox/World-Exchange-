@@ -12,7 +12,9 @@ test("registration creates a pending account without an authenticated session", 
   const end = worker.indexOf("\nasync function handleLogin", start);
   const register = worker.slice(start, end);
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
-  assert.match(register, /const deliveryTask = issueVerificationEmail\(\{ id: userId, email \}, env\)/);
+  assert.match(register, /const deliveryTask = \(async \(\) => \{/);
+  assert.match(register, /SELECT id, email_normalized AS email, status FROM users WHERE email_normalized/);
+  assert.match(register, /issueVerificationEmail\(candidate, env\)/);
   assert.match(register, /ctx\.waitUntil\(deliveryTask\)/);
   assert.match(register, /else deliveryTask\.catch\(\(\) => \{\}\)/);
   assert.doesNotMatch(register, /await deliveryTask/);
