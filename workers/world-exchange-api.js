@@ -309,11 +309,14 @@ async function handleSetPassword(request, env) {
   const salt = base64url(crypto.getRandomValues(new Uint8Array(16)));
   const passwordHash = await derivePassword(password, salt, env.PASSWORD_PEPPER);
   const now = new Date().toISOString();
+  // Give this redemption exclusive ownership of the consumed token. A shared
+  // millisecond timestamp would let a concurrent batch match another request.
+  const consumptionMarker = now.replace(/\\.(\\d{3})Z$/, (_, millis) => `.${millis}${crypto.randomUUID().replace(/-/g, "")}Z`);
   const results = await env.DB.batch([
-    env.DB.prepare("UPDATE password_setup_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NOT NULL)").bind(now, tokenHash, now),
-    env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ?, status = 'active' WHERE status = 'pending' AND email_verified_at IS NOT NULL AND id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(passwordHash, salt, PASSWORD_ITERATIONS, tokenHash, now),
-    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, now),
-    env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) SELECT ?, user_id, 'account.password_set', 'user', user_id, '{}', ? FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'active')").bind(crypto.randomUUID(), now, tokenHash, now),
+    env.DB.prepare("UPDATE password_setup_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NOT NULL)").bind(consumptionMarker, tokenHash, now),
+    env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ?, status = 'active' WHERE status = 'pending' AND email_verified_at IS NOT NULL AND id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(passwordHash, salt, PASSWORD_ITERATIONS, tokenHash, consumptionMarker),
+    env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, consumptionMarker),
+    env.DB.prepare("INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) SELECT ?, user_id, 'account.password_set', 'user', user_id, '{}', ? FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'active')").bind(crypto.randomUUID(), now, tokenHash, consumptionMarker),
   ]);
   if (Number(results?.[0]?.meta?.changes || 0) !== 1 || Number(results?.[1]?.meta?.changes || 0) !== 1) {
     return json({ error: "Odkaz pro nastavení hesla není platný nebo již vypršel. Ověřte e-mail znovu." }, 400);
