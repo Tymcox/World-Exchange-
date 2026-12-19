@@ -12,12 +12,13 @@ test("registration creates a pending account without an authenticated session", 
   const end = worker.indexOf("\nasync function handleLogin", start);
   const register = worker.slice(start, end);
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
-  assert.match(register, /const deliveryTask = \(async \(\) => \{/);
+  assert.match(register, /const registrationTask = \(async \(\) => \{/);
+  assert.match(register, /await env\.DB\.batch\(\[/);
   assert.match(register, /SELECT id, email_normalized AS email, status FROM users WHERE email_normalized/);
   assert.match(register, /issueVerificationEmail\(candidate, env\)/);
-  assert.match(register, /ctx\.waitUntil\(deliveryTask\)/);
-  assert.match(register, /else deliveryTask\.catch\(\(\) => \{\}\)/);
-  assert.doesNotMatch(register, /await deliveryTask/);
+  assert.match(register, /ctx\.waitUntil\(registrationTask\)/);
+  assert.match(register, /else registrationTask\.catch\(\(\) => \{\}\)/);
+  assert.doesNotMatch(register, /await registrationTask/);
   assert.doesNotMatch(register, /createSession|Set-Cookie/);
 });
 
@@ -87,6 +88,7 @@ test("resend and registration delivery run through waitUntil to avoid account-st
   assert.match(worker, /async function handleResendVerification\(request, env, ctx\)/);
   assert.match(worker, /async function handleRegister\(request, env, ctx\)/);
   assert.match(worker, /ctx\.waitUntil\(deliveryTask\)/);
+  assert.match(worker, /ctx\.waitUntil\(registrationTask\)/);
   assert.match(worker, /async fetch\(request, env, ctx\)/);
   assert.match(worker, /handleResendVerification\(request, env, ctx\)/);
 });
@@ -107,4 +109,17 @@ test("registration exposes a resend link and the verification page pre-fills the
 
 test("auth controls respect the native hidden attribute", () => {
   assert.match(styles, /\[hidden\]\{display:none!important\}/);
+});
+
+test("account dialog localizes its dynamic copy in all supported locales", () => {
+  for (const locale of ["cs:", "en:", "de:"]) assert.ok(app.includes(locale), `Missing auth locale ${locale}`);
+  assert.match(app, /function applyAuthLanguage\(\)/);
+  assert.match(app, /window\.addEventListener\("woe:language-change", applyAuthLanguage\)/);
+  assert.match(app, /currentAuthCopy\(\)\.registrationSent/);
+  assert.match(app, /currentAuthCopy\(\)\.pendingLogin/);
+});
+
+test("tablet header keeps the signed-in logout control visible", () => {
+  assert.match(styles, /#auth-login-open,\.language\{display:none\}/);
+  assert.doesNotMatch(styles, /\.header-actions \.button-quiet,\.language\{display:none\}/);
 });
