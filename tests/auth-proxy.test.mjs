@@ -140,7 +140,7 @@ test("auth proxy forwards the email verification and resend endpoints", async ()
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   };
   try {
-    for (const path of ["/api/auth/verify-email", "/api/auth/resend-verification"]) {
+    for (const path of ["/api/auth/verify-email", "/api/auth/resend-verification", "/api/auth/set-password"]) {
       const response = await onRequest(context(path, { method: "POST" }));
       assert.equal(response.status, 200);
     }
