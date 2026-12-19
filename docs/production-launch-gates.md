@@ -13,37 +13,41 @@ This checklist records verified release gates, not a claim that production is re
 - [ ] Production database migrations are applied in order and verified.
 - [ ] Email delivery uses a verified sending domain and production credentials.
 - [ ] `worldofexchange.com` is added to the intended Cloudflare account and DNS/TLS are verified.
-- [ ] A successful production deployment and rollback procedure are documented.
+- [ ] A successful production deployment and rollback procedure are documented and tested.
 - [ ] Smoke tests pass against the production hostname without creating real user or marketplace records.
-- [ ] Independent security review findings are resolved and the full CI suite is green.
+- [ ] Independent security review findings are resolved on the exact release commit and the full CI suite is green.
 - [ ] Legal, contractual and provider permissions are verified before external listing imports, direct bidding, payments or commissions are enabled.
 
 ## Verified GitHub state (2026-12-19)
 
-- PR #11, “Integrate secure account registration and email verification”, is open and in draft. It is the integration branch; do not merge or deploy before all review gates are satisfied.
-- PR #13, “Fix authentication timing side channels”, is open and in draft, based on PR #11 integration head `3938a54273b66e2a513c7b370ef2c616ac34f26e`. Its verified current head at this check is `3c047bf850dee9ea5039eb0b0049cac035c59be4`.
-- All five GitHub Actions workflows passed for that exact PR #13 head. This confirms CI only, not security approval.
-- The latest Codex code review on that head reported two unresolved P2 findings: (1) duplicate registration still performs different response-path work for existing versus new addresses; (2) failed-login audit events were removed rather than preserved asynchronously. Both findings remain open as of this verification. A request to Codex to address both was posted, but no resulting fix commit or completed independent security review has yet been verified.
-- PR #12 is this documentation-only launch-gate checklist. Its latest documentation commit passed the main WORLD OF EXCHANGE CI workflow.
-- Keep PRs #11, #12 and #13 in draft until their applicable review and integration gates are complete. Do not merge or deploy based only on green CI.
+- PR #11, “Integrate secure account registration and email verification”, is open, unmerged and explicitly in draft. Its current head is `06e9b22c99b390c978cae2f8864136fbcf33803c`; base is `main`. Do not merge or deploy before all review gates are satisfied.
+- PR #13, “Fix authentication timing side channels”, is closed and merged into PR #11's integration branch, not into `main`. Its head was `aa9471ce583935f0f5d77f7f106e1481448e0482`; merge commit is `06e9b22c99b390c978cae2f8864136fbcf33803c`.
+- All five GitHub Actions workflows passed for the exact PR #13 head `aa9471ce583935f0f5d77f7f106e1481448e0482`. This confirms CI only, not security approval.
+- The integration Worker source now queues the account lookup and verification delivery in a background task for both new and duplicate registration attempts, with `ctx.waitUntil` when available. However, the current review thread for duplicate-registration timing remains unresolved; require a fresh reviewer decision and regression-test confirmation before closing the gate.
+- The failed-login audit is retained asynchronously via `ctx.waitUntil`; the earlier review finding is outdated after the PR #13 change.
+- Session revocation during email verification and the global `[hidden]` CSS rule have code/test evidence in the integration branch. Earlier review comments for those items are resolved.
+- Older review threads for resend recovery, overlength login timing, and resend timing are marked outdated. Re-check the current code and tests during the fresh review; do not treat an outdated thread alone as proof that the underlying behavior is safe.
+- A fresh independent security review has been requested against PR #11's exact current head `06e9b22c99b390c978cae2f8864136fbcf33803c`; no completed review receipt is recorded yet.
+- PR #12 is this documentation-only launch-gate checklist. It remains open and in draft.
 
 ## Verified Cloudflare state (read-only inspection, 2026-12-19)
 
 - Pages project `world-of-exchange` is connected to GitHub repository `Tymcox/World-Exchange-`, with production branch `main`.
-- The Pages project has only the default `world-of-exchange.pages.dev` domain. No `worldofexchange.com` custom domain is configured.
+- The Pages project has only the default `world-of-exchange.pages.dev` domain. Its custom-domain list is empty; `worldofexchange.com` is not configured.
 - The Pages project has no canonical production deployment (`canonical_deployment` is null). Its latest deployment is a successful preview from `feature/auth-flow-frontend`, commit `5e25817e23d08936c5792b3795ff9f3a9dd61647`, created 2026-12-15.
 - Both Pages preview and production service configurations currently bind `WOE_API` to `world-exchange-api-test`. Production must not remain pointed at the test Worker.
-- The only WORLD OF EXCHANGE API Worker found in the account is `world-exchange-api-test`. It is bound to D1 `world-exchange-test`; its workers.dev hostname is enabled. No separate production API Worker was found.
+- The only WORLD OF EXCHANGE API Worker found in the account is `world-exchange-api-test`. No separate production API Worker was found.
 - D1 inventory contains `world-exchange-test`, `world-exchange-production`, and unrelated `zakazkomat`.
 - Production D1 `world-exchange-production` (UUID `079e44e9-a214-4898-b97e-7538a1933c53`) is in the EU jurisdiction and currently has zero application tables. It is not bound to a Worker or Pages project.
-- Test D1 `world-exchange-test` contains 22 application tables, including the email-verification table and migration history. This verifies test only, not production.
-- The account's zone list returned no zones; the intended custom domain is therefore not currently connected in this account.
+- Test D1 `world-exchange-test` was previously verified to contain 22 application tables, including the email-verification table and migration history. This verifies test only, not production.
+- The account's zone list previously returned no zones; the intended custom domain is therefore not currently connected in this account.
 - Worker query-string redaction is enabled. No secret values were read or exposed.
+- No production Worker deployment, Pages production deployment, D1 migration, production binding change, or paid service activation was performed during this verification.
 
 ## Catalogue and marketplace limits
 
 - The source catalogue contains 335 records. The last verified audit recorded 285 without a public URL; all records remain research-only and unauthorized for listing imports, direct bidding and commissions.
-- Public marketplace cards remain demonstration content. Production readiness of listing creation, seller moderation, payment processing, escrow and live partner bidding has not been verified.
+- Public marketplace cards remain demonstration content. Production readiness of listing creation, seller moderation, media handling, payment processing, escrow and live partner bidding has not been verified.
 - Keep external imports, direct bidding, WOE-hosted auctions, payments, escrow and commissions disabled until technical, legal, contractual and provider permissions are independently verified.
 
 ## Required environment separation
@@ -59,13 +63,13 @@ This checklist records verified release gates, not a claim that production is re
 
 ## Safe release sequence
 
-1. Resolve both open PR #13 review findings, add focused regression tests, rerun all five CI workflows and complete an independent security review on the exact resulting commit.
-2. Integrate the reviewed PR #13 changes into PR #11's integration branch; keep changes off `main` until the complete integration has passed review and preview tests.
+1. Complete a fresh independent security review on the exact PR #11 integration head; resolve every current finding and rerun focused regression tests.
+2. Run the full test suite and all relevant GitHub Actions workflows on the exact reviewed integration commit.
 3. Deploy the reviewed integration only to an isolated Pages preview. Verify authentication, cookies, registration, resend, email verification and failure behavior without creating real customer records.
 4. Create a separate production API Worker. Keep it disconnected from public Pages traffic while configuring and testing.
 5. Review the migration sequence against the new production database, take a backup, apply migrations in order, and verify by read-back before routing production traffic.
 6. Configure production origin, private email-delivery service binding, verified sender domain and production credentials. Verify configuration presence and behavior without printing secret values.
-7. Add and verify the custom domain, DNS, TLS and canonical redirects.
+7. Add and verify the custom domain, DNS, TLS and canonical redirects after confirming domain ownership and account access.
 8. Point the Pages production service binding to the production Worker only after production API smoke tests pass.
 9. Deploy in a controlled release, run smoke tests, monitor logs and retain a tested rollback path. A code rollback does not roll back database changes.
 10. Keep imports, live partner bidding, WOE-hosted auctions, payments, escrow and commissions disabled until their separate legal, contractual, provider and technical gates are met.
