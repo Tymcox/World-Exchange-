@@ -250,8 +250,8 @@ async function handleVerifyEmail(request, env) {
   const setupTokenHash = await sha256(setupToken);
   const setupExpiresAt = new Date(Date.now() + PASSWORD_SETUP_TTL_SECONDS * 1000).toISOString();
   const results = await env.DB.batch([
-    env.DB.prepare("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NULL)").bind(now, tokenHash, now),
-    env.DB.prepare("UPDATE users SET email_verified_at = ? WHERE status = 'pending' AND email_verified_at IS NULL AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(now, tokenHash, now),
+    env.DB.prepare("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending')").bind(now, tokenHash, now),
+    env.DB.prepare("UPDATE users SET email_verified_at = ? WHERE status = 'pending' AND id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(now, tokenHash, now),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(tokenHash, now),
     env.DB.prepare("DELETE FROM password_setup_tokens WHERE user_id = (SELECT user_id FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ?) AND consumed_at IS NULL").bind(tokenHash, now),
     env.DB.prepare("INSERT INTO password_setup_tokens (id, user_id, token_hash, expires_at, created_at) SELECT ?, user_id, ?, ?, ? FROM email_verification_tokens WHERE token_hash = ? AND consumed_at = ? AND EXISTS (SELECT 1 FROM users WHERE users.id = email_verification_tokens.user_id AND users.status = 'pending' AND users.email_verified_at = ?)").bind(crypto.randomUUID(), setupTokenHash, setupExpiresAt, now, tokenHash, now, now),
@@ -271,7 +271,7 @@ async function handleVerifyEmail(request, env) {
   return json({ ok: true, passwordSetupRequired: true, passwordSetupToken: setupToken, notice: "E-mail byl ověřen. Nyní si nastavte vlastní heslo." });
 }
 
-const PASSWORD_SETUP_TTL_SECONDS = 15 * 60;
+const PASSWORD_SETUP_TTL_SECONDS = 60 * 60 * 24;
 
 async function handleSetPassword(request, env) {
   const parsed = await parseAuthBody(request);
