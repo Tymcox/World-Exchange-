@@ -337,7 +337,7 @@ async function handleRegister(request, env, ctx) {
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
   if (!body || typeof body.email !== "string") {
-    return json({ error: "Vyplňte e-mail a heslo." }, 400);
+    return json({ error: "Vyplňte e-mailovou adresu." }, 400);
   }
 
   const email = body.email.trim().toLowerCase();
@@ -351,10 +351,10 @@ async function handleRegister(request, env, ctx) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
-  // Both fresh and duplicate addresses do the same bounded password work on
-  // the response path. Account writes, lookup and mail delivery are deferred.
-  const salt = base64url(crypto.getRandomValues(new Uint8Array(16)));
-  const passwordHash = await derivePassword(password, salt, env.PASSWORD_PEPPER);
+  // Keep the response path independent of account existence. No password
+  // is accepted or stored until the mailbox owner completes verification.
+  const dummySalt = base64url(crypto.getRandomValues(new Uint8Array(16)));
+  await derivePassword("registration-response-work", dummySalt, env.PASSWORD_PEPPER);
   const userId = crypto.randomUUID();
   const createdAt = new Date().toISOString();
 
