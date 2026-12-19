@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const initialMigration = await readFile(new URL("../migrations/0001_initial_schema.sql", import.meta.url), "utf8");
 const passwordMigration = await readFile(new URL("../migrations/0002_add_password_derivation_columns.sql", import.meta.url), "utf8");
-const migration = await readFile(new URL("../migrations/0005_email_verification.sql", import.meta.url), "utf8");\nconst passwordSetupMigration = await readFile(new URL("../migrations/0008_password_setup_after_verification.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../migrations/0005_email_verification.sql", import.meta.url), "utf8");
+const passwordSetupMigration = await readFile(new URL("../migrations/0008_password_setup_after_verification.sql", import.meta.url), "utf8");
 const contract = await readFile(new URL("../docs/email-verification.md", import.meta.url), "utf8");
 
 test("email verification migration adds a timestamp without changing existing account status values", () => {
