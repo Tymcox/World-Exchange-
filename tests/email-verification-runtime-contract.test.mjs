@@ -22,6 +22,13 @@ test("registration creates a pending account without an authenticated session", 
   assert.doesNotMatch(register, /createSession|Set-Cookie/);
 });
 
+test("sessions and login require the persisted email verification marker", () => {
+  assert.match(worker, /u\.email_verified_at, p\.display_name/);
+  assert.match(worker, /row\.status !== "active" \|\| !row\.email_verified_at/);
+  assert.match(worker, /password_iterations, status, email_verified_at FROM users/);
+  assert.match(worker, /!user\.email_verified_at/);
+});
+
 test("pending, suspended, and closed accounts cannot log in", () => {
   assert.match(worker, /user\.status !== "active"/);
   assert.match(worker, /if \(!safeEqual\(candidate, user\.password_hash\) \|\| user\.status !== "active"\)/);
