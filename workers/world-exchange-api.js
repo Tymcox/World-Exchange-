@@ -311,7 +311,7 @@ async function handleSetPassword(request, env) {
   const now = new Date().toISOString();
   // Give this redemption exclusive ownership of the consumed token. A shared
   // millisecond timestamp would let a concurrent batch match another request.
-  const consumptionMarker = now.replace(/\\.(\\d{3})Z$/, (_, millis) => `.${millis}${crypto.randomUUID().replace(/-/g, "")}Z`);
+  const consumptionMarker = now.replace(/\.(\d{3})Z$/, (_, millis) => `.${millis}${crypto.randomUUID().replace(/-/g, "")}Z`);
   const results = await env.DB.batch([
     env.DB.prepare("UPDATE password_setup_tokens SET consumed_at = ? WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM users WHERE users.id = password_setup_tokens.user_id AND users.status = 'pending' AND users.email_verified_at IS NOT NULL)").bind(consumptionMarker, tokenHash, now),
     env.DB.prepare("UPDATE users SET password_hash = ?, password_salt = ?, password_iterations = ?, status = 'active' WHERE status = 'pending' AND email_verified_at IS NOT NULL AND id = (SELECT user_id FROM password_setup_tokens WHERE token_hash = ? AND consumed_at = ?)").bind(passwordHash, salt, PASSWORD_ITERATIONS, tokenHash, consumptionMarker),
