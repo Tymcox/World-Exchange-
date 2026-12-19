@@ -65,6 +65,11 @@ class FakeStatement {
       );
     } else if (s.startsWith("UPDATE sessions SET last_seen_at")) {
       this.db.sessionTouchCount = (this.db.sessionTouchCount || 0) + 1;
+    } else if (s.startsWith("DELETE FROM sessions WHERE id IN")) {
+      const expired = this.db.sessions.filter((item) => item.expires_at < v[0])
+        .sort((a, b) => a.expires_at.localeCompare(b.expires_at)).slice(0, 100);
+      const removed = new Set(expired);
+      this.db.sessions = this.db.sessions.filter((item) => !removed.has(item));
     } else if (s.startsWith("DELETE FROM sessions")) {
       this.db.sessions = this.db.sessions.filter((item) => item.token_hash !== v[0]);
     }
@@ -730,4 +735,55 @@ test("expired authentication buckets and stale verification tokens are periodica
   } finally {
     Date.now = originalNow;
   }
+});
+
+test("maintenance prunes expired sessions in bounded batches and retains valid sessions", async () => {
+  const db = new FakeD1();
+  db.sessions = [
+    ...Array.from({ length: 101 }, (_, index) => ({
+      id: `expired-${index}`, user_id: "u1", token_hash: `expired-${index}`,
+      expires_at: new Date(-700000000).toISOString(),
+    })),
+    { id: "valid-session", user_id: "u1", token_hash: "valid", expires_at: new Date(100000000).toISOString() },
+  ];
+  const originalNow = Date.now;
+  Date.now = () => 300000;
+  try {
+    await worker.fetch(request("/api/auth/login", {
+      email: "unknown@example.com",
+      password: "A-long-test-password-123",
+    }), { DB: db, PASSWORD_PEPPER: pepper });
+    assert.equal(db.sessions.length, 2, "one expired row remains for the next bounded maintenance pass");
+    assert.equal(db.sessions.some((item) => item.id === "valid-session"), true, "valid sessions must never be pruned");
+    assert.equal(db.sessions.filter((item) => item.id.startsWith("expired-")).length, 1, "one hundred expired rows are pruned per pass");
+  } finally {
+    Date.now = originalNow;
+  }
+});
+
+test("resend throttling is IP-scoped and cannot let one caller exhaust a mailbox-wide bucket", async () => {
+  const db = new FakeD1();
+  const email = "victim@example.com";
+  for (let index = 0; index < 11; index += 1) {
+    const req = new Request("https://api.example/api/auth/resend-verification", {
+      method: "POST",
+      headers: {
+        Origin: "https://api.example",
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": `198.51.100.${index + 1}`,
+      },
+      body: JSON.stringify({ email }),
+    });
+    const backgroundTasks = [];
+    const response = await worker.fetch(req, { DB: db, PASSWORD_PEPPER: pepper }, {
+      waitUntil(task) { backgroundTasks.push(task); },
+    });
+    assert.equal(response.status, 202);
+    await Promise.all(backgroundTasks);
+  }
+  const mailboxBucket = base64url(new Uint8Array(await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${pepper}:identity:resend:${email}`),
+  )));
+  assert.equal(db.rateLimits.has(mailboxBucket), false, "resend requests must not create a caller-exhaustible email bucket");
 });
