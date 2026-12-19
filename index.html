@@ -100,13 +100,13 @@
     <div class="auth-tabs"><button type="button" class="auth-tab is-active" id="auth-tab-login">Přihlásit se</button><button type="button" class="auth-tab" id="auth-tab-register">Vytvořit účet</button></div>
     <form id="auth-form">
       <label id="auth-name-wrap" hidden>Jméno nebo název firmy<input id="auth-name" name="displayName" type="text" maxlength="80" autocomplete="name"></label>
-      <label>E-mail<input id="auth-email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
-      <label>Heslo<input id="auth-password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+      <label id="auth-email-wrap">E-mail<input id="auth-email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <label id="auth-password-wrap">Heslo<input id="auth-password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
       <p class="auth-help" id="auth-help">Použijte e-mail a heslo ke svému účtu.</p>
       <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
       <button class="button button-gold auth-submit" id="auth-submit" type="submit">Přihlásit se</button>
     </form>
-    <p class="auth-footnote">Nové účty jsou zatím ve stavu čekajícím na ověření. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.</p>
+    <p class="auth-footnote" id="auth-footnote">Nové účty jsou zatím ve stavu čekajícím na ověření. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.</p>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
