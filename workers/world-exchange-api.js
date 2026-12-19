@@ -323,7 +323,8 @@ async function handleRegister(request, env, ctx) {
   const password = body.password;
   const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : null;
 
-  if (typeof body?.email !== "string" || body.email.length > 254) {
+  if (typeof body?.email !== "string" || body.email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return json({ error: "Zadejte platnou e-mailovou adresu." }, 400);
   }
   if (password.length < 12 || password.length > 128) {
