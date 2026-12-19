@@ -130,3 +130,11 @@ test("legacy users receive a generic email re-verification recovery link after l
   assert.match(app, /authMode === "login" && error\.status === 401/);
   assert.match(app, /verify-email\.html\?email=/);
 });
+
+test("registration rejects malformed email before scheduling any persistence", () => {
+  const start = worker.indexOf("async function handleRegister");
+  const end = worker.indexOf("\nasync function handleLogin", start);
+  const register = worker.slice(start, end);
+  assert.ok(register.includes("/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/"));
+  assert.ok(register.indexOf("test(email)") < register.indexOf("const registrationTask"));
+});
