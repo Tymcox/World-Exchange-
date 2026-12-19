@@ -7,7 +7,7 @@ SET status = 'pending',
     password_hash = NULL,
     password_salt = NULL,
     password_iterations = NULL
-WHERE status = 'active'
+WHERE status IN ('active', 'pending')
   AND email_verified_at IS NULL;
 
 DELETE FROM sessions
