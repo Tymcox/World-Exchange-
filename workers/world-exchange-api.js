@@ -340,21 +340,18 @@ async function handleRegister(request, env, ctx) {
       ).bind(crypto.randomUUID(), userId, "account.created", "user", userId, JSON.stringify({ status: "pending" }), createdAt),
     ]);
   } catch (error) {
-    if (String(error).toLowerCase().includes("unique")) {
-      const existing = await env.DB.prepare(
-        "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? LIMIT 1",
-      ).bind(email).first();
-      if (existing?.status === "pending") {
-        const deliveryTask = issueVerificationEmail(existing, env);
-        if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
-        else deliveryTask.catch(() => {});
-      }
-      return json({ notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření." }, 202);
-    }
-    throw error;
+    if (!String(error).toLowerCase().includes("unique")) throw error;
+    // Do not look up an existing account on the response path. Both successful
+    // and duplicate registrations perform the same account lookup in the
+    // background, so the HTTP response does not expose that branch.
   }
 
-  const deliveryTask = issueVerificationEmail({ id: userId, email }, env);
+  const deliveryTask = (async () => {
+    const candidate = await env.DB.prepare(
+      "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? LIMIT 1",
+    ).bind(email).first();
+    if (candidate?.status === "pending") await issueVerificationEmail(candidate, env);
+  })();
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
   else deliveryTask.catch(() => {});
   return json({
@@ -362,7 +359,7 @@ async function handleRegister(request, env, ctx) {
   }, 202);
 }
 
-async function handleLogin(request, env) {
+async function handleLogin(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
   const body = parsed.body;
@@ -391,8 +388,11 @@ async function handleLogin(request, env) {
   }
   const candidate = await derivePassword(body.password, user.password_salt, env.PASSWORD_PEPPER, user.password_iterations || PASSWORD_ITERATIONS);
   if (!safeEqual(candidate, user.password_hash) || user.status !== "active") {
-    // Keep the failure response path independent of account existence.
-    // Failed-login telemetry must not add a D1 round trip only for known users.
+    // Preserve the security audit trail without adding account-specific D1
+    // work to the HTTP response path.
+    const auditTask = audit(env, user.id, "auth.login_failed", "user", user.id)
+      .catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(auditTask);
     return json({ error: "Neplatný e-mail nebo heslo." }, 401);
   }
 
@@ -563,7 +563,7 @@ export default {
         return json({ ok: true, service: "world-of-exchange-api" });
       }
       if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env, ctx);
-      if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env);
+      if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);
       if (request.method === "POST" && path === "/api/auth/verify-email") return await handleVerifyEmail(request, env);
       if (request.method === "POST" && path === "/api/auth/resend-verification") return await handleResendVerification(request, env, ctx);
