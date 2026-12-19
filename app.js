@@ -224,6 +224,124 @@ const authCopy = {
     pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
   }
 };
+
+const sellerCopy = {
+  cs: {
+    loginTitle:"Nejprve se přihlaste a ověřte e-mail.", loginText:"Koncepty mohou vytvářet pouze aktivní ověřené účty.",
+    pendingTitle:"Ještě je potřeba ověřit e-mail.", pendingText:"Po ověření e-mailu se zde zpřístupní vaše soukromé koncepty.",
+    formTitle:"Vytvořit koncept nabídky", formHelp:"Vyplňte údaje. Koncept zůstane soukromý a nebude zveřejněn.",
+    privateBadge:"SOUKROMÝ KONCEPT", title:"Název nabídky", description:"Popis nabídky", category:"Kategorie",
+    saleType:"Typ nabídky", price:"Cena", currency:"Měna", country:"Země (kód)", region:"Region / kraj", city:"Město",
+    submit:"Uložit soukromý koncept", submitting:"Ukládám…", draftsTitle:"Moje koncepty", refresh:"Obnovit",
+    empty:"Zatím nemáte žádné uložené koncepty.", saved:"Koncept byl bezpečně uložen. Zůstává soukromý.",
+    saveError:"Koncept se nepodařilo uložit.", loadError:"Koncepty se nepodařilo načíst.",
+    categories:["Sběratelství","Drahokamy","Průmyslové vybavení","Luxusní zboží","Minerály a vzorky","Vozidla"],
+    saleTypes:["Pevná cena","Aukce (zatím pouze koncept)","Nabídka kupujícího"], draftStatus:"SOUKROMÝ KONCEPT",
+    locationFallback:"Místo neuvedeno", created:"Vytvořeno"
+  },
+  en: {
+    loginTitle:"Please sign in and verify your email first.", loginText:"Only active, verified accounts can create drafts.",
+    pendingTitle:"Email verification is still required.", pendingText:"Your private drafts will be available here after email verification.",
+    formTitle:"Create a listing draft", formHelp:"Enter the details. Your draft stays private and will not be published.",
+    privateBadge:"PRIVATE DRAFT", title:"Listing title", description:"Description", category:"Category",
+    saleType:"Listing type", price:"Price", currency:"Currency", country:"Country (code)", region:"Region / state", city:"City",
+    submit:"Save private draft", submitting:"Saving…", draftsTitle:"My drafts", refresh:"Refresh",
+    empty:"You do not have any saved drafts yet.", saved:"Draft saved securely. It remains private.",
+    saveError:"The draft could not be saved.", loadError:"Drafts could not be loaded.",
+    categories:["Collectibles","Gemstones","Industrial equipment","Luxury goods","Minerals & specimens","Vehicles"],
+    saleTypes:["Fixed price","Auction (draft only for now)","Buyer makes an offer"], draftStatus:"PRIVATE DRAFT",
+    locationFallback:"Location not provided", created:"Created"
+  },
+  de: {
+    loginTitle:"Bitte melden Sie sich an und bestätigen Sie Ihre E-Mail.", loginText:"Nur aktive, bestätigte Konten können Entwürfe erstellen.",
+    pendingTitle:"Die E-Mail-Bestätigung steht noch aus.", pendingText:"Nach der Bestätigung Ihrer E-Mail werden Ihre privaten Entwürfe hier angezeigt.",
+    formTitle:"Angebotsentwurf erstellen", formHelp:"Geben Sie die Angaben ein. Der Entwurf bleibt privat und wird nicht veröffentlicht.",
+    privateBadge:"PRIVATER ENTWURF", title:"Angebotstitel", description:"Beschreibung", category:"Kategorie",
+    saleType:"Angebotstyp", price:"Preis", currency:"Währung", country:"Land (Code)", region:"Region / Bundesland", city:"Stadt",
+    submit:"Privaten Entwurf speichern", submitting:"Wird gespeichert…", draftsTitle:"Meine Entwürfe", refresh:"Aktualisieren",
+    empty:"Sie haben noch keine Entwürfe gespeichert.", saved:"Der Entwurf wurde sicher gespeichert und bleibt privat.",
+    saveError:"Der Entwurf konnte nicht gespeichert werden.", loadError:"Entwürfe konnten nicht geladen werden.",
+    categories:["Sammlerstücke","Edelsteine","Industrieausrüstung","Luxusgüter","Mineralien & Proben","Fahrzeuge"],
+    saleTypes:["Festpreis","Auktion (vorerst nur Entwurf)","Käufer macht ein Angebot"], draftStatus:"PRIVATER ENTWURF",
+    locationFallback:"Kein Standort angegeben", created:"Erstellt"
+  }
+};
+function currentSellerCopy() {
+  const locale = document.documentElement.dataset.locale || "cs";
+  return sellerCopy[locale] || sellerCopy.cs;
+}
+function applySellerLanguage() {
+  const t = currentSellerCopy();
+  const values = {
+    "seller-login-title": currentAuthUser?.status === "pending" ? t.pendingTitle : t.loginTitle,
+    "seller-login-text": currentAuthUser?.status === "pending" ? t.pendingText : t.loginText,
+    "seller-form-title":t.formTitle, "seller-form-help":t.formHelp, "seller-private-badge":t.privateBadge,
+    "seller-label-title":t.title, "seller-label-description":t.description, "seller-label-category":t.category,
+    "seller-label-sale-type":t.saleType, "seller-label-price":t.price, "seller-label-currency":t.currency,
+    "seller-label-country":t.country, "seller-label-region":t.region, "seller-label-city":t.city,
+    "seller-submit":sellerBusy?t.submitting:t.submit, "seller-drafts-title":t.draftsTitle,
+    "seller-refresh":t.refresh, "seller-drafts-empty":t.empty
+  };
+  Object.entries(values).forEach(([id,value]) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  });
+  const categories = document.querySelector("#seller-category");
+  if (categories) [...categories.options].forEach((option,index) => { if (t.categories[index]) option.textContent = t.categories[index]; });
+  const saleTypes = document.querySelector("#seller-sale-type");
+  if (saleTypes) [...saleTypes.options].forEach((option,index) => { if (t.saleTypes[index]) option.textContent = t.saleTypes[index]; });
+}
+function renderSellerDrafts(drafts) {
+  const t = currentSellerCopy();
+  sellerDraftsGrid.replaceChildren();
+  drafts.forEach(draft => {
+    const card = document.createElement("article");
+    card.className = "seller-draft-card";
+    const top = document.createElement("div");
+    top.className = "seller-draft-top";
+    const status = document.createElement("span");
+    status.className = "seller-draft-status";
+    status.textContent = t.draftStatus;
+    const date = document.createElement("time");
+    date.textContent = draft.createdAt ? new Intl.DateTimeFormat(document.documentElement.dataset.locale || "cs", {dateStyle:"medium"}).format(new Date(draft.createdAt)) : "";
+    top.append(status,date);
+    const title = document.createElement("h4");
+    title.textContent = draft.title;
+    const description = document.createElement("p");
+    description.textContent = draft.description;
+    const meta = document.createElement("div");
+    meta.className = "seller-draft-meta";
+    meta.textContent = [draft.countryCode, draft.region, draft.city].filter(Boolean).join(" · ") || t.locationFallback;
+    const price = document.createElement("strong");
+    try {
+      price.textContent = new Intl.NumberFormat(document.documentElement.dataset.locale || "cs", {style:"currency",currency:draft.currency}).format(Number(draft.priceMinor) / 100);
+    } catch {
+      price.textContent = (Number(draft.priceMinor) / 100).toFixed(2) + " " + draft.currency;
+    }
+    card.append(top,title,description,meta,price);
+    sellerDraftsGrid.append(card);
+  });
+  sellerDraftsEmpty.hidden = drafts.length > 0;
+}
+async function loadSellerDrafts() {
+  if (!currentAuthUser || currentAuthUser.status !== "active") {
+    sellerDraftsGrid.replaceChildren();
+    sellerDraftsEmpty.hidden = false;
+    return;
+  }
+  try {
+    const response = await fetch("/api/listings/mine", {credentials:"same-origin",headers:{Accept:"application/json"}});
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || currentSellerCopy().loadError);
+    renderSellerDrafts(Array.isArray(result.drafts) ? result.drafts : []);
+  } catch (error) {
+    sellerDraftsGrid.replaceChildren();
+    sellerDraftsEmpty.hidden = false;
+    sellerDraftsEmpty.textContent = currentSellerCopy().loadError;
+    console.warn("WOE seller drafts unavailable", error);
+  }
+}
+
 function currentAuthCopy() {
   const locale = document.documentElement.dataset.locale || "cs";
   return authCopy[locale] || authCopy.cs;
