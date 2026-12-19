@@ -121,3 +121,15 @@ This is an evidence-based release checklist. A deployed resource is not the same
 ## Evidence log
 
 Record each gate with date, exact commit/resource, result and a link to the relevant PR, workflow, deployment or verification output. Never record secret values, session tokens, personal data or payment data.
+
+
+## Live URL smoke check — 2026-12-19
+
+Read-only fetches against the currently published URLs:
+
+- `https://world-of-exchange.pages.dev/` returns HTTP 404. There is no working canonical production Pages deployment at this hostname.
+- `https://a021b829.world-of-exchange.pages.dev/` serves the current integration preview.
+- Preview `GET /api/sources?limit=1` returns the expected read-only source record and pagination metadata for all 335 catalogue entries.
+- Preview `GET /api/auth/me` returns `{"user":null}` for an anonymous visitor.
+- The Pages preview does not expose the Worker's `/api/health` endpoint through a Pages proxy route; the API health endpoint was smoke-tested directly on the isolated staging Worker earlier.
+- No registration or email was triggered during these checks. No account or transaction data was created.
