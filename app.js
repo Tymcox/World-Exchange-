@@ -237,14 +237,11 @@ function applyAuthLanguage() {
 function setAuthMode(mode) {
   authMode = mode === "register" ? "register" : "login";
   const registering = authMode === "register";
-  authTitle.textContent = registering ? "Vytvořit účet" : "Přihlášení";
-  authSubmit.textContent = registering ? "Vytvořit účet" : "Přihlásit se";
+  applyAuthLanguage();
   authNameWrap.hidden = !registering;
   document.querySelector("#auth-password").autocomplete = registering ? "new-password" : "current-password";
   document.querySelector("#auth-password").minLength = registering ? 12 : 1;
-  authHelp.textContent = registering
-    ? "Heslo musí mít alespoň 12 znaků. Po registraci bude účet čekat na ověření."
-    : "Použijte e-mail a heslo ke svému účtu.";
+  applyAuthLanguage();
   document.querySelector("#auth-tab-login").classList.toggle("is-active", !registering);
   document.querySelector("#auth-tab-register").classList.toggle("is-active", registering);
   authMessage.textContent = "";
@@ -273,7 +270,7 @@ async function refreshAuthState() {
     const result = await response.json();
     if (result.user) {
       const label = result.user.displayName || result.user.email;
-      authAccountLabel.textContent = result.user.status === "active" ? label : label + " · čeká na ověření";
+      authAccountLabel.textContent = result.user.status === "active" ? label : label + currentAuthCopy().pending;
       authAccount.hidden = false;
       document.querySelector("#auth-login-open").hidden = true;
       document.querySelector("#auth-register-open").hidden = true;
@@ -294,7 +291,7 @@ authForm.addEventListener("submit", async event => {
   const password = document.querySelector("#auth-password").value;
   const displayName = document.querySelector("#auth-name").value.trim();
   if (authMode === "register" && password.length < 12) {
-    authMessage.textContent = "Heslo musí mít alespoň 12 znaků.";
+    authMessage.textContent = currentAuthCopy().passwordShort;
     return;
   }
   authBusy = true;
@@ -311,23 +308,25 @@ authForm.addEventListener("submit", async event => {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
     if (authMode === "register") {
-      authMessage.replaceChildren(document.createTextNode("Účet byl vytvořen a čeká na ověření. Zatím není možné obchodovat ani přihazovat. "));
+      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().registrationSent));
       const resendLink = document.createElement("a");
       resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
-      resendLink.textContent = "Znovu poslat ověřovací e-mail";
+      resendLink.textContent = currentAuthCopy().resend;
       authMessage.append(resendLink);
     } else {
       authMessage.textContent = result.user?.status === "active"
-        ? "Přihlášení proběhlo úspěšně."
-        : "Přihlášení proběhlo. Účet zatím čeká na ověření a obchodování není povoleno.";
+        ? currentAuthCopy().loginSuccess
+        : currentAuthCopy().pendingLogin;
     }
-    await refreshAuthState();
+    await window.addEventListener("woe:language-change", applyAuthLanguage);
+applyAuthLanguage();
+refreshAuthState();
   } catch (error) {
     authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
   } finally {
     authBusy = false;
     authSubmit.disabled = false;
-    authSubmit.textContent = authMode === "register" ? "Vytvořit účet" : "Přihlásit se";
+    applyAuthLanguage();
   }
 });
 
@@ -336,7 +335,7 @@ document.querySelector("#auth-logout").addEventListener("click", async () => {
     const response = await fetch("/api/auth/logout", {method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
     await refreshAuthState();
-    showToast("Byli jste odhlášeni.");
+    showToast(currentAuthCopy().loggedOut);
   } catch (error) {
     showToast(error.message || "Odhlášení se nepodařilo.");
   }
