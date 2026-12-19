@@ -104,6 +104,7 @@ test("valid listing is saved as private draft with audit and no publish or payme
   assert.match(sql, /INSERT INTO listings/);
   assert.match(sql, /'draft', 'woe'/);
   assert.match(sql, /status = 'active'/);
+  assert.match(sql, /categories WHERE id = \\? AND active = 1/);
   assert.match(sql, /INSERT INTO audit_logs/);
   assert.doesNotMatch(sql, /INSERT INTO bids|INSERT INTO orders|INSERT INTO payment_records|status = 'active'.*UPDATE listings/i);
 });
