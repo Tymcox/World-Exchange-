@@ -4,6 +4,7 @@ const ALLOWED_AUTH_PATHS = new Set([
   "/api/auth/logout",
   "/api/auth/me",
   "/api/auth/verify-email",
+  "/api/auth/set-password",
   "/api/auth/resend-verification"
 ]);
 
