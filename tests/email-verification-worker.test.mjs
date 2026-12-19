@@ -318,7 +318,7 @@ test("concurrent password setup redemptions cannot overwrite the winning passwor
       return base64url(new Uint8Array(bits));
     };
     assert.ok(winner === await derive("First-valid-password-123") || winner === await derive("Second-valid-password-456"));
-    assert.match(db.passwordSetupTokens[0].consumed_at,/T12:00:00\\.000/);
+    assert.match(db.passwordSetupTokens[0].consumed_at,/T12:00:00\.000[0-9a-f]{32}Z$/);
   } finally {
     globalThis.Date = NativeDate;
   }
