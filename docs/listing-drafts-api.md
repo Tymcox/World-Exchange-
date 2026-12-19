@@ -16,7 +16,7 @@ The form uses the first-party categories seeded by \`migrations/0006_seed_catego
 
 ### \`POST /api/listings/drafts\`
 
-Requires a valid same-origin session cookie belonging to an active, email-verified account. The Pages Function proxies the route through the configured `WOE_API` service binding, enforces an exact same-origin `Origin` check and a 16 KiB streaming body limit, then the Worker enforces the same-origin marker and a per-account/IP rate limit.
+Requires a valid same-origin session cookie belonging to an active, email-verified account. The Pages Function proxies the route through the configured `WOE_API` service binding, enforces an exact same-origin `Origin` check and a 16 KiB streaming body limit, then the Worker enforces the same-origin marker and a per-account/IP rate limit. Registration also rejects malformed email addresses before any account persistence is queued.
 
 Example request:
 
