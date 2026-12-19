@@ -480,6 +480,63 @@ document.querySelector("#auth-logout").addEventListener("click", async () => {
   }
 });
 
+
+sellerForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (sellerBusy) return;
+  if (!currentAuthUser || currentAuthUser.status !== "active") {
+    sellerFormMessage.textContent = currentSellerCopy().loginTitle;
+    return;
+  }
+  const form = new FormData(sellerForm);
+  const price = Number(form.get("price"));
+  const priceMinor = Math.round(price * 100);
+  if (!Number.isFinite(price) || !Number.isSafeInteger(priceMinor) || priceMinor < 0) {
+    sellerFormMessage.textContent = currentSellerCopy().saveError;
+    return;
+  }
+  sellerBusy = true;
+  sellerSubmit.disabled = true;
+  applySellerLanguage();
+  sellerFormMessage.textContent = "";
+  const payload = {
+    title: String(form.get("title") || "").trim(),
+    description: String(form.get("description") || "").trim(),
+    categoryId: String(form.get("categoryId") || ""),
+    countryCode: String(form.get("countryCode") || "").trim().toUpperCase(),
+    currency: String(form.get("currency") || "").trim().toUpperCase(),
+    priceMinor,
+    saleType: String(form.get("saleType") || ""),
+    locale: document.documentElement.dataset.locale || "cs",
+    region: String(form.get("region") || "").trim(),
+    city: String(form.get("city") || "").trim()
+  };
+  try {
+    const response = await fetch("/api/listings/drafts", {
+      method:"POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || currentSellerCopy().saveError);
+    sellerForm.reset();
+    document.querySelector("#seller-country").value = "CZ";
+    document.querySelector("#seller-currency").value = "CZK";
+    sellerFormMessage.textContent = currentSellerCopy().saved;
+    await loadSellerDrafts();
+  } catch (error) {
+    sellerFormMessage.textContent = error.message || currentSellerCopy().saveError;
+  } finally {
+    sellerBusy = false;
+    sellerSubmit.disabled = false;
+    applySellerLanguage();
+  }
+});
+document.querySelector("#seller-refresh").addEventListener("click", loadSellerDrafts);
+window.addEventListener("woe:language-change", applySellerLanguage);
+applySellerLanguage();
+
 window.addEventListener("woe:language-change", applyAuthLanguage);
 applyAuthLanguage();
 refreshAuthState();
