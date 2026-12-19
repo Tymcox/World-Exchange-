@@ -39,6 +39,7 @@ This checklist records verified release gates, not a claim that production is re
 - The only WORLD OF EXCHANGE API Worker found in the account is `world-exchange-api-test`. No separate production API Worker was found.
 - D1 inventory contains `world-exchange-test`, `world-exchange-production`, and unrelated `zakazkomat`.
 - Production D1 `world-exchange-production` (UUID `079e44e9-a214-4898-b97e-7538a1933c53`) is in the EU jurisdiction and currently has zero application tables. It is not bound to a Worker or Pages project.
+- The integration branch now includes `migrations/0002_core_marketplace.sql`, which creates the missing empty marketplace base tables required by later source metadata, auction safety and partner-agreement migrations. It inserts no catalogue records and defaults external listing imports, direct bidding and commissions to disabled. The migration is code-only and has not been applied to production.
 - Test D1 `world-exchange-test` was previously verified to contain 22 application tables, including the email-verification table and migration history. This verifies test only, not production.
 - The account's zone list previously returned no zones; the intended custom domain is therefore not currently connected in this account.
 - Worker query-string redaction is enabled. No secret values were read or exposed.
@@ -63,7 +64,7 @@ This checklist records verified release gates, not a claim that production is re
 
 ## Safe release sequence
 
-1. Complete a fresh independent security review on the exact PR #11 integration head; resolve every current finding and rerun focused regression tests.
+1. Complete a fresh independent security review on the exact PR #11 integration head; review the new core marketplace migration, resolve every current finding and rerun focused regression tests.
 2. Run the full test suite and all relevant GitHub Actions workflows on the exact reviewed integration commit.
 3. Deploy the reviewed integration only to an isolated Pages preview. Verify authentication, cookies, registration, resend, email verification and failure behavior without creating real customer records.
 4. Create a separate production API Worker. Keep it disconnected from public Pages traffic while configuring and testing.
