@@ -297,7 +297,7 @@ async function handleResendVerification(request, env, ctx) {
     if (user) await issueVerificationEmail(user, env);
   })();
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
-  else await deliveryTask;
+  else deliveryTask.catch(() => {});
 
   return json({ notice: "Pokud účet vyžaduje ověření, pošleme na uvedenou adresu další instrukce." }, 202);
 }
@@ -347,7 +347,7 @@ async function handleRegister(request, env, ctx) {
       if (existing?.status === "pending") {
         const deliveryTask = issueVerificationEmail(existing, env);
         if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
-        else await deliveryTask;
+        else deliveryTask.catch(() => {});
       }
       return json({ notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření." }, 202);
     }
@@ -356,7 +356,7 @@ async function handleRegister(request, env, ctx) {
 
   const deliveryTask = issueVerificationEmail({ id: userId, email }, env);
   if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
-  else await deliveryTask;
+  else deliveryTask.catch(() => {});
   return json({
     notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření.",
   }, 202);
