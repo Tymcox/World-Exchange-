@@ -6,11 +6,11 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 
 ## Security requirements
 
-1. A newly registered account remains `pending`. Registration must not create an authenticated session or permit bidding, selling, listing publication, or other privileged actions.
+1. A newly registered account remains `pending` and has no password credential stored. Registration must not create an authenticated session or permit bidding, selling, listing publication, or other privileged actions.
 2. Generate at least 32 cryptographically random bytes for each verification token. Send the raw token only in the verification email. Store only SHA-256(token) in D1.
 3. Tokens are single-use and expire after 24 hours. Reissuing a token invalidates prior unconsumed tokens for that user.
-4. Verify using a parameterized lookup by token hash and expiry. In one D1 batch/transaction, mark the token consumed and set `users.status = 'active'` plus `email_verified_at`. The update must be conditional so replayed, expired, or concurrently consumed tokens cannot activate an account.
-5. Pending users cannot log in. Return a consistent response that does not reveal whether an email address is registered. Rate-limit registration, verification requests, and token attempts with both per-IP buckets and identity-wide email/token buckets, so rotating IP addresses does not reset the identity throttle.
+4. Verify using a parameterized lookup by token hash and expiry. In one D1 batch, consume the email token, set `email_verified_at`, and issue a separate short-lived password-setup token. Email verification alone must never activate the account. The mailbox owner must choose a new password using that one-time token; only then may the account become `active`.
+5. Pending users cannot log in. Return a consistent response that does not reveal whether an email address is registered. Rate-limit registration and verification by IP plus identity-wide email/token buckets. Login blocking must be IP-scoped only so an unauthenticated caller cannot lock a victim's account by exhausting a shared email bucket.
 6. Do not put raw tokens in logs, analytics, query strings, referrer headers, or database rows. Carry the token in the URL fragment only, then clear it from browser history before submitting it in a POST body. Redact query strings from request logs.
 7. Verification links must use the configured canonical application origin, not an untrusted Host or Origin header. Use HTTPS.
 8. Add a resend path with generic responses and a cooldown. A mail-provider failure must not activate the account; allow safe retry without creating unlimited valid tokens.
@@ -19,15 +19,15 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 
 ## Implementation added in the review branch
 
-- `POST /api/auth/verify-email` accepts the raw token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token and activate a pending account exactly once.
+- `POST /api/auth/verify-email` accepts the raw email token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token, mark the mailbox verified, and issue a separate one-time password-setup token. It does not activate the account.
 - `verify-email.html` is the Czech/English/German confirmation page. The verification token is carried in the URL fragment (not sent in the HTTP request), read by the browser, removed from browser history immediately, and submitted in a same-origin POST body. The page also sets a no-referrer policy.
 - `POST /api/auth/resend-verification` returns the same generic 202 response for existing, missing, and non-pending accounts. It uses separate per-IP and identity-wide per-email rate-limit buckets. Rate-limit counters use a single atomic D1 upsert, so simultaneous requests cannot all pass on the same stale counter value. The 60-second resend cooldown is also enforced atomically in the D1 batch.
-- Registration now creates the pending user, profile, and audit record in one D1 batch, creates no session, and returns a generic 202 response. Registration and login each have per-IP and per-email throttles. Duplicate addresses do not receive a distinct response.
-- Login rejects every account whose status is not `active`.
-- Tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours. The 60-second cooldown is enforced inside the token-issuance helper, including duplicate-registration requests, so it cannot be bypassed through another route.
+- Registration now creates the pending user, profile, and audit record in one D1 batch, stores no password credential, creates no session, and returns a generic 202 response. The registration form asks for no password. Registration and login each have per-IP and per-email throttles. Duplicate addresses do not receive a distinct response.
+- Login rejects every account whose status is not `active` or has no password credential. Login rate limiting blocks by source IP only, avoiding attacker-triggered per-email lockout.
+- Email tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours. Password-setup tokens are separately random, hashed, single-use, and expire after 24 hours. The 60-second cooldown is enforced inside the token-issuance helper, including duplicate-registration requests, so it cannot be bypassed through another route.
 - Verification email delivery is behind the `EMAIL_DELIVERY` Worker service binding. The adapter sends a JSON POST to `https://email-delivery.internal/send` with `to`, `subject`, `text`, and `html`. The binding must be a trusted internal Worker adapter that performs actual provider delivery and must not log message bodies.
 - `APP_ORIGIN` must be a configured HTTPS origin. No email is sent when the origin or service binding is absent. Provider failures do not activate accounts; the user remains pending and can request a resend after the cooldown.
-- The Pages auth proxy allowlist includes the verification and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
+- The Pages auth proxy allowlist includes the verification, password-setup, and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
 - The Worker independently caps request bodies for registration, login, verification, and resend at 16 KiB, enforcing the limit while streaming and returning HTTP 413 before JSON parsing or D1 access. The Pages proxy has its own independent streaming byte limit.
 
 ## Remaining delivery dependencies
@@ -38,7 +38,7 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 - Verify the sending domain in Resend and publish the exact SPF/DKIM records Resend provides. Do not invent DNS records.
 - Cloudflare account/profile selection is still unconfirmed. No account settings, service bindings, variables, or secrets have been changed.
 - Mocked Worker runtime tests cover registration with provider failure, pending-login denial, legacy-session rejection, successful activation, replay, expired/unknown tokens, concurrent redemption, parallel rate-limit attempts, and rate limiting across changing IPs. These tests use a fake D1 implementation and do not replace a real Cloudflare D1 integration test.
-- Apply migration `0005_email_verification.sql` only after review, backup, and confirmation of the exact target D1 database.
+- Apply migrations `0005_email_verification.sql` and `0008_password_setup_after_verification.sql` only after review, backup, and confirmation of the exact target D1 database.
 - Deploy only after CI passes and the provider adapter is verified in a non-production environment.
 
 ## Database migration
