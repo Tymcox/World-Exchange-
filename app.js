@@ -179,6 +179,7 @@ const sellerDraftsGrid = document.querySelector("#seller-drafts-grid");
 const sellerDraftsEmpty = document.querySelector("#seller-drafts-empty");
 const sellerCancelEdit = document.querySelector("#seller-cancel-edit");
 let currentAuthUser = null;
+let sellerDraftRequestId = 0;
 let sellerBusy = false;
 let editingDraftId = null;
 let authMode = "login";
@@ -376,17 +377,24 @@ function renderSellerDrafts(drafts) {
   sellerDraftsEmpty.hidden = drafts.length > 0;
 }
 async function loadSellerDrafts() {
-  if (!currentAuthUser || currentAuthUser.status !== "active") {
+  const sellerId = currentAuthUser?.id || null;
+  if (!sellerId || currentAuthUser.status !== "active") {
+    sellerDraftRequestId++;
     sellerDraftsGrid.replaceChildren();
     sellerDraftsEmpty.hidden = false;
     return;
   }
+  const requestId = ++sellerDraftRequestId;
   try {
     const response = await fetch("/api/listings/mine", {credentials:"same-origin",headers:{Accept:"application/json"}});
     const result = await response.json().catch(() => ({}));
+    // A response belongs only to the account and request that initiated it.
+    // Discard stale results after logout, account switching, or a newer refresh.
+    if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
     if (!response.ok) throw new Error(result.error || currentSellerCopy().loadError);
     renderSellerDrafts(Array.isArray(result.drafts) ? result.drafts : []);
   } catch (error) {
+    if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
     sellerDraftsGrid.replaceChildren();
     sellerDraftsEmpty.hidden = false;
     sellerDraftsEmpty.textContent = currentSellerCopy().loadError;
@@ -451,6 +459,11 @@ async function refreshAuthState() {
     const result = await response.json();
     const previousSellerId = currentAuthUser?.id || null;
     currentAuthUser = result.user || null;
+    if (previousSellerId !== (currentAuthUser?.id || null)) {
+      sellerDraftRequestId++;
+      sellerDraftsGrid.replaceChildren();
+      sellerDraftsEmpty.hidden = false;
+    }
     if (previousSellerId && previousSellerId !== currentAuthUser?.id) {
       editingDraftId = null;
       sellerForm.reset();
