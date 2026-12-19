@@ -1,3 +1,35 @@
+# Production readiness update — 2026-12-19
+
+This section supersedes older snapshots below wherever they conflict. Verified against GitHub and the connected Cloudflare account on 2026-12-19.
+
+## GitHub and preview
+- PR #11 remains open and Draft; current reviewed code commit at the time of this update is `95dd80908a97e3c91c09ff903513fdabe31f690c`.
+- Five CI workflows passed and all 21 review threads were resolved on that commit. An independent Codex review found no major issues.
+- A Pages preview was deployed from that exact commit: `https://121acf7a.world-of-exchange.pages.dev`.
+- Read-only smoke checks passed for the homepage, `GET /api/sources?limit=1` (335 records), and anonymous `GET /api/auth/me` (`{"user":null}`).
+
+## Cloudflare environments
+- Preview Pages binding `WOE_API` targets `world-exchange-api-staging`.
+- Staging API Worker uses only `world-exchange-test` D1 and a private service binding to `world-of-exchange-email-delivery-test`.
+- Production D1 `world-exchange-production` has the full schema and nine migration records: `0001_initial_schema.sql`, `0002_add_password_derivation_columns.sql`, `0002_core_marketplace.sql`, `0002_source_metadata.sql`, `0003_auction_safety.sql`, `0004_partner_commissions.sql`, `0005_email_verification.sql`, `0008_password_setup_after_verification.sql`, and `0009_legacy_account_reverification.sql`.
+- A D1 Time Travel bookmark was captured before production schema initialization.
+- Only the 335 public catalogue rows were copied from staging to production. No user, session, order, bid, or account data was copied.
+- All 335 production source rows remain `research`, with listing import `not_authorized`, direct bidding `not_authorized`, and commissions `not_agreed`.
+- Separate production Workers `world-exchange-api` and `world-of-exchange-email-delivery` are deployed with unique production secrets. Both have workers.dev and preview URLs disabled. The API binds only to production D1 and the private email adapter.
+- Production Pages binding has deliberately not been changed and still targets the legacy test Worker. No production Pages deployment, custom domain, DNS change, live email, payment, or live bidding has been enabled.
+
+## Email and domain blockers
+- Resend adapter code and separate staging/production adapter Workers are deployed. Actual delivery is disabled until a Resend API key and verified sender domain are configured.
+- The adapter needs `RESEND_API_KEY` and `EMAIL_FROM`; the API Worker needs the existing internal `EMAIL_DELIVERY_TOKEN` and `APP_ORIGIN` settings.
+- `worldofexchange.com` is registered at GoDaddy and listed for sale; it is not available for ordinary registration.
+- Cloudflare Registrar reports `worldofexchange.net`, `worldofexchange.org`, and `worldofexchange.exchange` as available at the checked time. No alternative domain has been purchased.
+- No Cloudflare DNS zone is connected to this account.
+
+## Release decision
+Keep PR #11 Draft and production Pages unchanged until a sender domain and Resend credentials are configured, production Pages can be tested end-to-end against the production API, and the remaining marketplace feature/security work is reviewed. External source imports, direct bidding, partner commissions, and payments remain disabled unless separately authorized and contractually verified.
+
+---
+
 # Current verified snapshot — 2026-12-16
 
 This snapshot supersedes older notes below wherever they differ. It records read-back evidence from GitHub and the connected Cloudflare account. No production deployment, production database, payment, or live auction has been enabled.
