@@ -19,7 +19,7 @@
     #status[data-state="error"] { color: #ffc0bd; background: #3a2024; }
     a { display: inline-block; margin-top: 22px; color: #9cc8ff; font-weight: 700; }
     form { display: none; margin-top: 20px; }
-    form[data-visible="true"] { display: grid; gap: 10px; }
+    form[data-visible="true"] { display: grid; gap: 10px; }\n    form label { margin-top: 6px; color: #d7e1ef; font-size: 14px; }
     input, button { width: 100%; padding: 13px 14px; border-radius: 10px; font: inherit; }
     input { border: 1px solid #43536a; background: #0b121d; color: #eef3fb; }
     button { border: 0; background: #79b4ff; color: #07111f; font-weight: 800; cursor: pointer; }
@@ -32,7 +32,7 @@
     <h1 id="heading">Ověření e-mailu</h1>
     <p id="intro">Ověřujeme bezpečnostní odkaz. Chvíli strpení.</p>
     <div id="status" role="status" aria-live="polite">Probíhá ověření…</div>
-    <form id="resendForm">
+    <form id="passwordForm">\n      <label id="newPasswordLabel" for="newPassword">Nové heslo</label>\n      <input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>\n      <label id="confirmPasswordLabel" for="confirmPassword">Potvrdit heslo</label>\n      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>\n      <button id="passwordButton" type="submit">Nastavit heslo a aktivovat účet</button>\n    </form>\n    <form id="resendForm">
       <label id="resendLabel" for="resendEmail">Poslat nový ověřovací e-mail</label>
       <input id="resendEmail" type="email" autocomplete="email" required placeholder="Váš e-mail">
       <button id="resendButton" type="submit">Odeslat znovu</button>
@@ -54,7 +54,7 @@
           failure: "Odkaz není platný, již byl použit nebo vypršel. Požádejte o nový.",
           unavailable: "Ověření se nyní nepodařilo. Zkuste to prosím později.",
           login: "Pokračovat na hlavní stránku",
-          resendLabel: "Poslat nový ověřovací e-mail", resendPlaceholder: "Váš e-mail", resendButton: "Odeslat znovu", resendSent: "Pokud účet vyžaduje ověření, pošleme další instrukce.",
+          resendLabel: "Poslat nový ověřovací e-mail", resendPlaceholder: "Váš e-mail", resendButton: "Odeslat znovu", resendSent: "Pokud účet vyžaduje ověření, pošleme další instrukce.",\n          newPassword:"Nové heslo", confirmPassword:"Potvrdit heslo", passwordButton:"Nastavit heslo a aktivovat účet", passwordMismatch:"Hesla se neshodují.", passwordShort:"Heslo musí mít alespoň 12 znaků.", passwordPending:"Nastavte si vlastní heslo. Účet se aktivuje až po tomto kroku.", passwordSuccess:"Heslo je nastaveno. Účet je aktivní, nyní se můžete přihlásit.",
         },
         en: {
           heading: "Verify your email",
@@ -64,7 +64,7 @@
           failure: "This link is invalid, already used, or expired. Request a new one.",
           unavailable: "Verification is temporarily unavailable. Please try again later.",
           login: "Continue to the home page",
-          resendLabel: "Send another verification email", resendPlaceholder: "Your email address", resendButton: "Send again", resendSent: "If the account needs verification, further instructions will be sent.",
+          resendLabel: "Send another verification email", resendPlaceholder: "Your email address", resendButton: "Send again", resendSent: "If the account needs verification, further instructions will be sent.",\n          newPassword:"New password", confirmPassword:"Confirm password", passwordButton:"Set password and activate account", passwordMismatch:"The passwords do not match.", passwordShort:"Your password must contain at least 12 characters.", passwordPending:"Create your own password. Your account will activate only after this step.", passwordSuccess:"Your password is set. Your account is active and you can now sign in.",
         },
         de: {
           heading: "E-Mail bestätigen",
@@ -74,7 +74,7 @@
           failure: "Der Link ist ungültig, wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.",
           unavailable: "Die Bestätigung ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
           login: "Zur Startseite",
-          resendLabel: "Neue Bestätigungs-E-Mail senden", resendPlaceholder: "Ihre E-Mail-Adresse", resendButton: "Erneut senden", resendSent: "Falls das Konto bestätigt werden muss, senden wir weitere Anweisungen.",
+          resendLabel: "Neue Bestätigungs-E-Mail senden", resendPlaceholder: "Ihre E-Mail-Adresse", resendButton: "Erneut senden", resendSent: "Falls das Konto bestätigt werden muss, senden wir weitere Anweisungen.",\n          newPassword:"Neues Passwort", confirmPassword:"Passwort bestätigen", passwordButton:"Passwort festlegen und Konto aktivieren", passwordMismatch:"Die Passwörter stimmen nicht überein.", passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.", passwordPending:"Legen Sie Ihr eigenes Passwort fest. Erst danach wird Ihr Konto aktiviert.", passwordSuccess:"Ihr Passwort wurde festgelegt. Ihr Konto ist aktiv und Sie können sich anmelden.",
         },
       }[language];
 
@@ -82,7 +82,7 @@
       document.getElementById("heading").textContent = copy.heading;
       document.getElementById("intro").textContent = copy.intro;
       document.getElementById("login").textContent = copy.login;
-      const resendForm = document.getElementById("resendForm");
+      const passwordForm = document.getElementById("passwordForm");\n      const newPassword = document.getElementById("newPassword");\n      const confirmPassword = document.getElementById("confirmPassword");\n      const passwordButton = document.getElementById("passwordButton");\n      document.getElementById("newPasswordLabel").textContent = copy.newPassword;\n      document.getElementById("confirmPasswordLabel").textContent = copy.confirmPassword;\n      passwordButton.textContent = copy.passwordButton;\n      const resendForm = document.getElementById("resendForm");
       const resendEmail = document.getElementById("resendEmail");
       const resendLabel = document.getElementById("resendLabel");
       const resendButton = document.getElementById("resendButton");
@@ -113,7 +113,7 @@
         }
       });
 
-      const url = new URL(window.location.href);
+      let passwordSetupToken = null;\n      passwordForm.addEventListener("submit", async (event) => {\n        event.preventDefault();\n        if (!passwordSetupToken) return;\n        if (newPassword.value.length < 12) { status.dataset.state = "error"; status.textContent = copy.passwordShort; return; }\n        if (newPassword.value !== confirmPassword.value) { status.dataset.state = "error"; status.textContent = copy.passwordMismatch; return; }\n        passwordButton.disabled = true;\n        try {\n          const response = await fetch("/api/auth/set-password", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token:passwordSetupToken,password:newPassword.value}) });\n          const result = await response.json().catch(() => ({}));\n          if (!response.ok || result.ok !== true) throw new Error(result.error || "password_setup_failed");\n          passwordSetupToken = null;\n          passwordForm.hidden = true;\n          passwordForm.dataset.visible = "false";\n          newPassword.value = ""; confirmPassword.value = "";\n          status.dataset.state = "success"; status.textContent = copy.passwordSuccess;\n        } catch {\n          status.dataset.state = "error"; status.textContent = copy.unavailable;\n          resendForm.dataset.visible = "true";\n        } finally { passwordButton.disabled = false; }\n      });\n\n      const url = new URL(window.location.href);
       const token = url.hash.slice(1);
       const emailFromQuery = url.searchParams.get("email");
       if (emailFromQuery && emailFromQuery.length <= 254) resendEmail.value = emailFromQuery;
