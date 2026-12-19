@@ -1,32 +1,58 @@
 # Production readiness update — 2026-12-19
 
-This section supersedes older snapshots below wherever they conflict. Verified against GitHub and the connected Cloudflare account on 2026-12-19.
+This is the latest verified status. Older snapshots below are historical and must not be treated as current where they differ.
 
-## GitHub and preview
-- PR #11 remains open and Draft; current reviewed code commit at the time of this update is `95dd80908a97e3c91c09ff903513fdabe31f690c`.
-- Five CI workflows passed and all 21 review threads were resolved on that commit. An independent Codex review found no major issues.
-- A Pages preview was deployed from that exact commit: `https://121acf7a.world-of-exchange.pages.dev`.
-- Read-only smoke checks passed for the homepage, `GET /api/sources?limit=1` (335 records), and anonymous `GET /api/auth/me` (`{"user":null}`).
+## GitHub release candidates
 
-## Cloudflare environments
-- Preview Pages binding `WOE_API` targets `world-exchange-api-staging`.
-- Staging API Worker uses only `world-exchange-test` D1 and a private service binding to `world-of-exchange-email-delivery-test`.
-- Production D1 `world-exchange-production` has the full schema and nine migration records: `0001_initial_schema.sql`, `0002_add_password_derivation_columns.sql`, `0002_core_marketplace.sql`, `0002_source_metadata.sql`, `0003_auction_safety.sql`, `0004_partner_commissions.sql`, `0005_email_verification.sql`, `0008_password_setup_after_verification.sql`, and `0009_legacy_account_reverification.sql`.
-- A D1 Time Travel bookmark was captured before production schema initialization.
-- Only the 335 public catalogue rows were copied from staging to production. No user, session, order, bid, or account data was copied.
-- All 335 production source rows remain `research`, with listing import `not_authorized`, direct bidding `not_authorized`, and commissions `not_agreed`.
-- Separate production Workers `world-exchange-api` and `world-of-exchange-email-delivery` are deployed with unique production secrets. Both have workers.dev and preview URLs disabled. The API binds only to production D1 and the private email adapter.
-- Production Pages binding has deliberately not been changed and still targets the legacy test Worker. No production Pages deployment, custom domain, DNS change, live email, payment, or live bidding has been enabled.
+- Repository: `Tymcox/World-Exchange-`.
+- PR #11 remains open and Draft, based on `main`. Current HEAD: `9df8a800e512fc3ec7670a7413edb0fe541c748c`.
+- PR #15 remains open and Draft, based on `integration/auth-email-launch`. Current HEAD: `5ab20d688d4d965fc8b52504ef5c0c2d58fcf5df`.
+- All five required GitHub Actions workflows passed on each of those exact HEAD commits.
+- The previous Codex code-review receipts refer to older commits (`eb6802c7df` for PR #11 and `7c606ac001` for PR #15). They are not fresh review receipts for the current HEADs.
+- Fresh code-review and independent security-review requests have been posted for both exact current HEADs. As of this update, no new review receipt tied to either current full SHA has been confirmed.
+- PR #11 has no unresolved review threads after read-back. PR #15 has no unresolved review threads after read-back; the stale-response and seller-eligibility findings have been fixed and their threads resolved.
+- No PR has been merged. No production deployment or production binding change has been performed.
 
-## Email and domain blockers
-- Resend adapter code and separate staging/production adapter Workers are deployed. Actual delivery is disabled until a Resend API key and verified sender domain are configured.
-- The adapter needs `RESEND_API_KEY` and `EMAIL_FROM`; the API Worker needs the existing internal `EMAIL_DELIVERY_TOKEN` and `APP_ORIGIN` settings.
-- `worldofexchange.com` is registered at GoDaddy and listed for sale; it is not available for ordinary registration.
-- Cloudflare Registrar reports `worldofexchange.net`, `worldofexchange.org`, and `worldofexchange.exchange` as available at the checked time. No alternative domain has been purchased.
-- No Cloudflare DNS zone is connected to this account.
+## Preview and API verification
+
+- An isolated Pages preview exists at `https://d5e0123d.world-of-exchange.pages.dev`, deployed from the earlier PR #15 commit `7c606ac001e0823df31cdc773168e4752026d6a2`.
+- The preview uses `world-exchange-api-staging` and TEST D1, not production.
+- Read-only preview checks previously confirmed homepage delivery, API health, source catalogue response (335 research-only records), anonymous auth state, and denial of anonymous seller-draft access.
+- The preview has not yet been redeployed from the latest PR #15 HEAD `5ab20d688d4d965fc8b52504ef5c0c2d58fcf5df`; the new stale-response fix is CI-verified but not yet browser-smoke-tested in a fresh preview.
+
+## Database and migration status
+
+- Production D1 has migration records through `0009_legacy_account_reverification.sql`; it has 335 source records, zero users, zero sessions, zero listings, and zero seeded categories.
+- TEST D1 has the same source catalogue and six seeded categories from migration `0006_seed_categories.sql`; it has zero users, zero sessions, and zero listings.
+- Migration `0006_seed_categories.sql` inserts six first-party categories with `INSERT OR IGNORE`. It has been applied and verified in TEST D1 only.
+- Production D1 has a different recorded migration history, including `0002_core_marketplace.sql`, and does not show migration 0006. Do not apply 0006 to production until the production schema and migration history have been reconciled and the release/security gates have passed.
+- No production data was modified during this update.
+
+## Cloudflare production blockers
+
+- Pages project: `world-of-exchange`; no canonical production deployment or project-controlled custom domain is confirmed.
+- Production Pages `WOE_API` still targets the legacy test Worker `world-exchange-api-test`, not the production API Worker. This is a release blocker.
+- The separate production API Worker is bound to production D1 and the private production email adapter. Staging remains isolated on TEST D1.
+- Real email delivery is fail-closed until a verified sender domain and provider credentials are configured and tested.
+- No production email, public listing publication, authorized external-feed import, direct bidding, payments, or partner commissions are enabled.
+
+## Implemented capability versus remaining product work
+
+- Authentication, email verification, password setup, same-origin auth proxy, and seller-only private listing drafts are present in the open PR stack.
+- Seller drafts are not published listings. There is no complete public listing moderation/publication workflow, media upload pipeline, admin operations console, real auction lifecycle, atomic live bidding, or payment/payout system ready for launch.
+- All 335 source records remain research-only; imports and direct bidding are not authorized, and commissions are not agreed.
+- Legal, partner-permission, identity, consumer-protection, payment-provider, tax, and operational approvals remain separate launch gates.
 
 ## Release decision
-Keep PR #11 Draft and production Pages unchanged until a sender domain and Resend credentials are configured, production Pages can be tested end-to-end against the production API, and the remaining marketplace feature/security work is reviewed. External source imports, direct bidding, partner commissions, and payments remain disabled unless separately authorized and contractually verified.
+
+Keep both PRs Draft and do not merge or deploy production until:
+1. Fresh code review and independent security review are recorded against the exact current full HEAD SHAs.
+2. Any new findings are fixed and CI is rerun on the resulting commits.
+3. The latest PR #15 code is deployed to an isolated preview and browser/API smoke-tested.
+4. Production Pages bindings, production D1 migration history, backups/restore, and production API behavior are reconciled and verified.
+5. A project-controlled domain and verified email sender/provider are configured and end-to-end tested.
+6. The public listing, moderation, auction, payments, legal, and operational scope is genuinely ready for the launch being claimed.
+
 
 ---
 
