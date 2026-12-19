@@ -74,7 +74,7 @@ test("core marketplace migration creates empty marketplace structures before dep
 
 
 test("legacy active accounts are moved to mailbox re-verification and their old sessions and passwords are revoked", () => {
-  assert.match(legacyRecoveryMigration, /UPDATE users\\s+SET status = 'pending'/i);
+  assert.match(legacyRecoveryMigration, /UPDATE users\s+SET status = 'pending'/i);
   assert.match(legacyRecoveryMigration, /email_verified_at IS NULL/i);
   assert.match(legacyRecoveryMigration, /password_hash = NULL/i);
   assert.match(legacyRecoveryMigration, /password_salt = NULL/i);
