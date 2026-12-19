@@ -82,12 +82,19 @@ async function incrementRateLimit(env, bucketKey) {
   const row = await env.DB.prepare(
     "INSERT INTO auth_rate_limits (bucket_key, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET window_started_at = CASE WHEN excluded.window_started_at - auth_rate_limits.window_started_at >= ? THEN excluded.window_started_at ELSE auth_rate_limits.window_started_at END, attempts = CASE WHEN excluded.window_started_at - auth_rate_limits.window_started_at >= ? THEN 1 ELSE auth_rate_limits.attempts + 1 END RETURNING attempts",
   ).bind(bucketKey, now, RATE_WINDOW_SECONDS, RATE_WINDOW_SECONDS).first();
-  // Prune stale identities periodically so arbitrary email/IP attempts cannot
-  // grow this table forever. The 24-hour retention is far beyond the 15-minute
-  // enforcement window and does not affect active throttles.
-  if (now % 300 === 0) {
-    await env.DB.prepare("DELETE FROM auth_rate_limits WHERE window_started_at < ?")
-      .bind(now - 86400).run().catch(() => {});
+  // Use a five-minute, database-gated cleanup window. The fixed maintenance
+  // bucket makes concurrent requests in the same window elect only one pruner;
+  // unlike a modulo-equals-zero check, cleanup does not depend on a request
+  // arriving during a single second. The 24-hour retention is far beyond the
+  // 15-minute enforcement window and does not affect active throttles.
+  const cleanupWindow = Math.floor(now / 300) * 300;
+  const cleanupGate = await env.DB.prepare(
+    "INSERT INTO auth_rate_limits (bucket_key, window_started_at, attempts) VALUES ('__maintenance__:auth-rate-limit-prune', ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET window_started_at = excluded.window_started_at, attempts = 1 WHERE auth_rate_limits.window_started_at < excluded.window_started_at RETURNING bucket_key",
+  ).bind(cleanupWindow).first().catch(() => null);
+  if (cleanupGate) {
+    await env.DB.prepare(
+      "DELETE FROM auth_rate_limits WHERE bucket_key <> '__maintenance__:auth-rate-limit-prune' AND window_started_at < ?",
+    ).bind(now - 86400).run().catch(() => {});
   }
   return Number(row?.attempts || 0) <= RATE_MAX_ATTEMPTS;
 }
