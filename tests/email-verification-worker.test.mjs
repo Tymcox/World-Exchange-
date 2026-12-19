@@ -227,7 +227,7 @@ test("pending users cannot log in even with the correct password", async () => {
   assert.equal(db.sessions.length, 0);
 });
 
-test("a valid verification token activates a pending account once; replay is rejected", async () => {
+test("mailbox verification issues a one-time password setup token but does not activate the account", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const hash = await tokenHash(token);
   const now = new Date().toISOString();
@@ -241,10 +241,15 @@ test("a valid verification token activates a pending account once; replay is rej
   db.sessions.push({ id: "legacy-session-2", user_id: user.id, token_hash: "legacy-hash-2" });
   const first = await worker.fetch(request("/api/auth/verify-email", { token }), env);
   assert.equal(first.status, 200);
-  assert.equal(db.sessions.length, 0, "pre-verification sessions must be revoked before account activation");
-  assert.equal((await first.json()).ok, true);
-  assert.equal(db.users.get(user.id).status, "active");
+  const result = await first.json();
+  assert.equal(result.ok, true);
+  assert.equal(result.passwordSetupRequired, true);
+  assert.match(result.passwordSetupToken, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(db.sessions.length, 0, "legacy sessions must be revoked");
+  assert.equal(db.users.get(user.id).status, "pending", "email verification alone must not activate credentials");
   assert.ok(db.users.get(user.id).email_verified_at);
+  assert.equal(db.passwordSetupTokens.length, 1);
+  assert.equal(db.passwordSetupTokens[0].token_hash, await tokenHash(result.passwordSetupToken));
   const replay = await worker.fetch(request("/api/auth/verify-email", { token }), env);
   assert.equal(replay.status, 400);
 });
@@ -397,7 +402,7 @@ test("parallel verification attempts cannot race past the identity-wide rate lim
 });
 
 
-test("successful activation stays successful when the secondary audit write fails", async () => {
+test("successful email verification stays successful when the secondary audit write fails", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const hash = await tokenHash(token);
   const user = { id: "user-audit-failure", email_normalized: "audit@example.com", status: "pending" };
