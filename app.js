@@ -197,6 +197,7 @@ const authCopy = {
     passwordShort:"Heslo musí mít alespoň 12 znaků.",
     registrationSent:"Pokud lze účet vytvořit, pošleme instrukce k ověření na uvedenou adresu. ",
     resend:"Znovu poslat ověřovací e-mail", loginRecovery:"Pokud potřebujete ověřit e-mail, můžete si poslat nový odkaz: ",
+    loginInvalidCredentials:"E-mail nebo heslo nejsou správné. Zkontrolujte přihlašovací údaje. Pokud jste ještě neověřili e-mail, můžete požádat o nový ověřovací odkaz.",
     loginSuccess:"Přihlášení proběhlo úspěšně.", pendingLogin:"Přihlášení proběhlo. Účet čeká na ověření a obchodování není povoleno.",
     pending:" · čeká na ověření", loggedOut:"Byli jste odhlášeni."
   },
@@ -210,6 +211,7 @@ const authCopy = {
     passwordShort:"Your password must contain at least 12 characters.",
     registrationSent:"If an account can be created, verification instructions will be sent to this address. ",
     resend:"Send verification email again", loginRecovery:"If you need to verify your email, you can request a new link: ",
+    loginInvalidCredentials:"Email or password is incorrect. Check your credentials. If you have not verified your email yet, you can request a new verification link.",
     loginSuccess:"You are now signed in.", pendingLogin:"You are signed in, but the account must be verified before trading.",
     pending:" · awaiting verification", loggedOut:"You have been signed out."
   },
@@ -223,6 +225,7 @@ const authCopy = {
     passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
     registrationSent:"Wenn ein Konto erstellt werden kann, senden wir die Bestätigungsanweisungen an diese Adresse. ",
     resend:"Bestätigungs-E-Mail erneut senden", loginRecovery:"Wenn Sie Ihre E-Mail bestätigen müssen, können Sie einen neuen Link anfordern: ",
+    loginInvalidCredentials:"E-Mail-Adresse oder Passwort ist falsch. Bitte überprüfen Sie Ihre Anmeldedaten. Falls Ihre E-Mail noch nicht bestätigt wurde, können Sie einen neuen Bestätigungslink anfordern.",
     loginSuccess:"Sie sind angemeldet.", pendingLogin:"Sie sind angemeldet, aber das Konto muss vor dem Handel bestätigt werden.",
     pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
   }
@@ -392,6 +395,17 @@ async function loadSellerDrafts() {
     // Discard stale results after logout, account switching, or a newer refresh.
     if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
     if (!response.ok) throw new Error(result.error || currentSellerCopy().loadError);
+    // The cookie is shared across tabs. Confirm the live session after the
+    // private-list request, and require the API's authenticated seller id.
+    const sessionResponse = await fetch("/api/auth/me", {credentials:"same-origin",headers:{Accept:"application/json"},cache:"no-store"});
+    const sessionResult = sessionResponse.ok ? await sessionResponse.json().catch(() => ({})) : {};
+    if (requestId !== sellerDraftRequestId ||
+        sellerId !== (currentAuthUser?.id || null) ||
+        sessionResult.user?.id !== sellerId ||
+        result.sellerId !== sellerId) {
+      if (sessionResult.user?.id !== sellerId) await refreshAuthState();
+      return;
+    }
     renderSellerDrafts(Array.isArray(result.drafts) ? result.drafts : []);
   } catch (error) {
     if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
@@ -536,7 +550,7 @@ authForm.addEventListener("submit", async event => {
     await refreshAuthState();
   } catch (error) {
     if (authMode === "login" && error.status === 401) {
-      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().loginRecovery));
+      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().loginInvalidCredentials + " "));
       const resendLink = document.createElement("a");
       resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
       resendLink.textContent = currentAuthCopy().resend;
@@ -552,6 +566,17 @@ authForm.addEventListener("submit", async event => {
 });
 
 document.querySelector("#auth-logout").addEventListener("click", async () => {
+  // Invalidate private draft requests before the logout network round-trip.
+  sellerDraftRequestId++;
+  currentAuthUser = null;
+  sellerDraftsGrid.replaceChildren();
+  sellerDraftsEmpty.hidden = false;
+  sellerWorkspace.hidden = true;
+  sellerLoginHint.hidden = false;
+  editingDraftId = null;
+  sellerForm.reset();
+  sellerCancelEdit.hidden = true;
+  sellerFormMessage.textContent = "";
   try {
     const response = await fetch("/api/auth/logout", {method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
@@ -629,6 +654,11 @@ sellerCancelEdit.addEventListener("click", () => {
 });
 document.querySelector("#seller-refresh").addEventListener("click", loadSellerDrafts);
 window.addEventListener("woe:language-change", applySellerLanguage);
+// Cookies are shared between tabs. Revalidate when this tab becomes active.
+window.addEventListener("focus", () => { refreshAuthState(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshAuthState();
+});
 applySellerLanguage();
 
 window.addEventListener("woe:language-change", applyAuthLanguage);
