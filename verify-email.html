@@ -180,8 +180,18 @@
             resendForm.dataset.visible = "true";
             return;
           }
+          if (typeof result.passwordSetupToken !== "string" ||
+              !/^[A-Za-z0-9_-]{43}$/.test(result.passwordSetupToken)) {
+            status.dataset.state = "error";
+            status.textContent = copy.unavailable;
+            resendForm.dataset.visible = "true";
+            return;
+          }
+          passwordSetupToken = result.passwordSetupToken;
+          passwordForm.hidden = false;
+          passwordForm.dataset.visible = "true";
           status.dataset.state = "success";
-          status.textContent = copy.success;
+          status.textContent = copy.passwordPending;
         })
         .catch(() => {
           status.dataset.state = "error";
