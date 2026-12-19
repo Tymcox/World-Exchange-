@@ -1,6 +1,6 @@
 # WORLD OF EXCHANGE — production launch gates
 
-Last verified: 2026-12-17 (Europe/Prague)
+Last verified: 2026-12-19 (Europe/Prague)
 
 This checklist records release gates, not a claim that production is ready. A checkbox may be marked complete only after evidence is linked or recorded.
 
@@ -15,40 +15,59 @@ This checklist records release gates, not a claim that production is ready. A ch
 - [ ] `worldofexchange.com` is added to the intended Cloudflare account and DNS/TLS are verified.
 - [ ] A successful production deployment and rollback procedure are documented.
 - [ ] Smoke tests pass against the production hostname without creating real user or marketplace records.
-- [ ] Security review findings are resolved and the full CI suite is green.
+- [ ] Independent security review findings are resolved and the full CI suite is green.
 - [ ] Legal, contractual and provider permissions are verified before external listing imports, direct bidding, payments or commissions are enabled.
 
-## Verified project facts (2026-12-17)
+## Verified GitHub state (2026-12-19)
 
-- GitHub PR #11, “Integrate secure account registration and email verification”, is open and remains a draft. It must not be merged or deployed until its review findings are resolved.
-- The latest inspected PR head was `3938a54273b66e2a513c7b370ef2c616ac34f26e`. Five CI workflows were reported green for that head; the PR description reports 75/75 tests passing.
-- A subsequent Codex review identified two remaining timing findings: duplicate-registration email delivery must be queued with `ctx.waitUntil`, and failed-login audit insertion must not create an account-existence timing signal. A request to fix both and add regression tests was posted on the PR.
-- Cloudflare Pages project `world-of-exchange` currently has `world-exchange-api-test` configured as the `WOE_API` service in both preview and production configurations. This is not an acceptable final production arrangement.
-- The Pages project currently reports only the `world-of-exchange.pages.dev` hostname. The selected custom domain `worldofexchange.com` was not returned as a zone in the inspected Cloudflare account.
-- The deployed test Worker is `world-exchange-api-test`, backed by the test D1 database `world-exchange-test`.
-- The 2026-12-15 backend audit found 335 source-directory records, all research-only and unauthorized for listing import, direct bidding or commissions. It found no live listing CRUD or deployed live auction bidding.
-- The public marketplace cards are demonstration content, not live listings. Registration and email-verification work in PR #11 must be integrated and tested before representing account access as production-ready.
+- PR #11, “Integrate secure account registration and email verification”, remains open and in draft. It is the integration branch; do not merge or deploy it before all review gates are satisfied.
+- PR #13, “Fix authentication timing side channels”, is based on PR #11 head `3938a54273b66e2a513c7b370ef2c616ac34f26e`. Its current head is `0e8a091d31c1324d78ac5014b3db530a35a26eb7` and it remains a draft.
+- PR #13 queues duplicate pending-registration verification delivery with `ctx.waitUntil`, removes the account-specific failed-login audit write from the response path, and adds regression tests for both.
+- Five GitHub Actions workflows completed successfully for PR #13 head `0e8a091d31c1324d78ac5014b3db530a35a26eb7`: main CI, auth proxy CI, Worker API CI, email-verification implementation CI, and migration CI.
+- The latest recorded Codex code review for PR #13 found no unresolved code-review findings. An independent Codex security review has been requested and is still a release gate; do not treat code review as a completed security review.
+- PR #12 is this documentation-only launch-gate checklist. Its branch is `docs/production-launch-gates`.
+
+## Verified Cloudflare state (read-only inspection, 2026-12-19)
+
+- Cloudflare account contains Pages project `world-of-exchange`, connected to GitHub repository `Tymcox/World-Exchange-`, with production branch `main`.
+- The Pages project has only the default `world-of-exchange.pages.dev` domain. No `worldofexchange.com` custom domain is configured.
+- The Pages project has no canonical production deployment (`canonical_deployment` is null). Its latest deployment is a successful preview from `feature/auth-flow-frontend`, commit `5e25817e23d08936c5792b3795ff9f3a9dd61647`, created 2026-12-15.
+- Both Pages preview and production service configurations currently bind `WOE_API` to `world-exchange-api-test`. Production must not remain pointed at the test Worker.
+- The only WORLD OF EXCHANGE API Worker found in the account is `world-exchange-api-test`. It is bound to D1 `world-exchange-test`; its workers.dev hostname is enabled. No separate production API Worker was found.
+- The account's D1 database inventory contains `world-exchange-test` and an unrelated `zakazkomat` database. No separate WORLD OF EXCHANGE production database was found.
+- The account's zone list returned no zones; the intended custom domain is therefore not currently connected in this account.
+- The test D1 database has the `0005_email_verification.sql` migration recorded in `d1_migrations` and the `email_verification_tokens` table plus its expected indexes. This verifies the test database only, not a production database.
+- Worker query-string redaction is enabled. No secret values were read or exposed.
+
+## Test catalogue and marketplace limits
+
+- The source catalogue contains 335 records. The last verified audit recorded 285 without a public URL; all records remain research-only and unauthorized for listing imports, direct bidding and commissions.
+- Public marketplace cards remain demonstration content. The project has not been verified as having production-ready listing creation, seller moderation, payment processing, escrow, or live partner bidding.
+- Keep external imports, direct bidding, WOE-hosted auctions, payments, escrow and commissions disabled until technical, legal, contractual and provider permissions are independently verified.
 
 ## Required environment separation
 
-| Component | Test | Production requirement |
+| Component | Existing test environment | Production requirement |
 |---|---|---|
-| Pages | Existing `world-of-exchange` project | Confirm production deployment and custom-domain routing |
+| Pages | `world-of-exchange` | Confirm a canonical production deployment and custom-domain routing |
 | API Worker | `world-exchange-api-test` | Separate production Worker |
 | D1 | `world-exchange-test` | Separate production database |
-| Pages service binding | Currently points to test Worker in preview and production | Production binding must target production Worker |
-| Email | Test configuration not yet confirmed complete | Verified sender, production credentials and service binding |
+| Pages service binding | Preview and production both point to test Worker | Production binding must target production Worker |
+| Email | Test delivery configuration not fully verified | Verified sender domain, production credentials and private service binding |
+| Domain | `world-of-exchange.pages.dev` only | Add `worldofexchange.com`, verify DNS and TLS |
 
 ## Safe release sequence
 
-1. Resolve all open PR #11 review findings; add regression tests; run the complete CI suite; keep the PR draft until review is clean.
-2. Create and configure the production Worker and production D1 independently. Do not point public Pages traffic at them yet.
-3. Apply and verify migrations against the production database before any production traffic is routed.
-4. Configure email delivery and required environment variables/secrets. Verify binding presence and behavior without printing secret values.
-5. Add and verify the custom domain, DNS, TLS and canonical redirects.
-6. Change the production Pages service binding to the production Worker only after production API smoke tests pass.
-7. Deploy in a controlled release, run smoke tests, monitor logs and retain a tested rollback path.
-8. Keep external imports, live partner bidding, WOE-hosted auctions, payments, escrow and commissions disabled until authorization, security and legal checks are complete.
+1. Complete PR #13's independent security review. Resolve any findings and rerun all CI workflows.
+2. Integrate the reviewed PR #13 changes into PR #11's integration branch; keep both changes unmerged from `main` until the complete integration has passed review and preview tests.
+3. Deploy the reviewed integration only to an isolated Pages preview. Verify authentication, cookies, registration, resend, email verification, and failure behavior without creating real customer records.
+4. Create a separate production D1 database and API Worker. Keep them disconnected from public Pages traffic while configuring and testing.
+5. Review the migration sequence against the new production database, take a backup, apply migrations in order, and verify by read-back before routing any production traffic.
+6. Configure production origin, private email-delivery service binding, verified sender domain and production credentials. Verify configuration presence and behavior without printing secret values.
+7. Add and verify the custom domain, DNS, TLS and canonical redirects.
+8. Point the Pages production service binding to the production Worker only after production API smoke tests pass.
+9. Deploy in a controlled release, run smoke tests, monitor logs and retain a tested rollback path. A code rollback does not roll back database changes.
+10. Keep imports, live partner bidding, WOE-hosted auctions, payments, escrow and commissions disabled until their separate legal, contractual, provider and technical gates are met.
 
 ## Evidence log
 
