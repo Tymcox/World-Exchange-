@@ -14,6 +14,8 @@ test("registration creates a pending account without an authenticated session", 
   assert.match(register, /status\) VALUES[\s\S]*'pending'/);
   assert.match(register, /const deliveryTask = issueVerificationEmail\(\{ id: userId, email \}, env\)/);
   assert.match(register, /ctx\.waitUntil\(deliveryTask\)/);
+  assert.match(register, /else deliveryTask\.catch\(\(\) => \{\}\)/);
+  assert.doesNotMatch(register, /await deliveryTask/);
   assert.doesNotMatch(register, /createSession|Set-Cookie/);
 });
 
