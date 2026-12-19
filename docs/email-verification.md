@@ -15,20 +15,20 @@ The previously deployed test Worker created accounts with `users.status = 'pendi
 7. Verification links must use the configured canonical application origin, not an untrusted Host or Origin header. Use HTTPS.
 8. Add a resend path with generic responses and a cooldown. A mail-provider failure must not activate the account; allow safe retry without creating unlimited valid tokens.
 9. Keep verification and account activation separate from identity/KYC checks. Email confirmation alone must never authorize high-risk marketplace actions.
-10. Add tests for expired token, unknown token, replay, concurrent redemption, pending login denial, rate limiting, email-provider failure, and successful one-time activation.
+10. Add tests for expired token, unknown token, replay, concurrent redemption, pending login denial, rate limiting, email-provider failure, and successful one-time password setup followed by activation.
 
 ## Implementation added in the review branch
 
 - `POST /api/auth/verify-email` accepts the raw email token in a JSON body, hashes it, applies rate limiting, and uses a conditional D1 batch to consume the token, mark the mailbox verified, and issue a separate one-time password-setup token. It does not activate the account.
 - `verify-email.html` is the Czech/English/German confirmation page. The verification token is carried in the URL fragment (not sent in the HTTP request), read by the browser, removed from browser history immediately, and submitted in a same-origin POST body. The page also sets a no-referrer policy.
 - `POST /api/auth/resend-verification` returns the same generic 202 response for existing, missing, and non-pending accounts. It uses separate per-IP and identity-wide per-email rate-limit buckets. Rate-limit counters use a single atomic D1 upsert, so simultaneous requests cannot all pass on the same stale counter value. The 60-second resend cooldown is also enforced atomically in the D1 batch.
-- Registration now creates the pending user, profile, and audit record in one D1 batch, stores no password credential, creates no session, and returns a generic 202 response. The registration form asks for no password. Registration and login each have per-IP and per-email throttles. Duplicate addresses do not receive a distinct response.
+- Registration now creates the pending user, profile, and audit record in one D1 batch, stores no password credential, creates no session, and returns a generic 202 response. The registration form asks for no password. Registration has per-IP and per-email throttles; login blocking is per-IP only. Duplicate addresses do not receive a distinct response.
 - Login rejects every account whose status is not `active` or has no password credential. Login rate limiting blocks by source IP only, avoiding attacker-triggered per-email lockout.
 - Email tokens use 32 cryptographically random bytes, only SHA-256 hashes are stored, and tokens expire after 24 hours. Password-setup tokens are separately random, hashed, single-use, and expire after 24 hours. The 60-second cooldown is enforced inside the token-issuance helper, including duplicate-registration requests, so it cannot be bypassed through another route.
 - Verification email delivery is behind the `EMAIL_DELIVERY` Worker service binding. The adapter sends a JSON POST to `https://email-delivery.internal/send` with `to`, `subject`, `text`, and `html`. The binding must be a trusted internal Worker adapter that performs actual provider delivery and must not log message bodies.
 - `APP_ORIGIN` must be a configured HTTPS origin. No email is sent when the origin or service binding is absent. Provider failures do not activate accounts; the user remains pending and can request a resend after the cooldown.
 - The Pages auth proxy allowlist includes the verification, password-setup, and resend endpoints. Both proxy and Worker require exact same-origin validation for state-changing requests.
-- The Worker independently caps request bodies for registration, login, verification, and resend at 16 KiB, enforcing the limit while streaming and returning HTTP 413 before JSON parsing or D1 access. The Pages proxy has its own independent streaming byte limit.
+- The Worker independently caps request bodies for registration, login, verification, password setup, and resend at 16 KiB, enforcing the limit while streaming and returning HTTP 413 before JSON parsing or D1 access. The Pages proxy has its own independent streaming byte limit.
 
 ## Remaining delivery dependencies
 
