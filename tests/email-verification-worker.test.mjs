@@ -295,10 +295,13 @@ test("simultaneous resend requests create and send only one outstanding token", 
       },
     },
   };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
   const responses = await Promise.all([
-    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
-    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env),
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env, ctx),
+    worker.fetch(request("/api/auth/resend-verification", { email: user.email_normalized }), env, ctx),
   ]);
+  await Promise.all(backgroundTasks);
   assert.deepEqual(responses.map((response) => response.status), [202, 202]);
   assert.equal(db.tokens.length, 1, JSON.stringify({ deliveries, users: [...db.users.values()], rateLimits: [...db.rateLimits.values()] }));
   assert.equal(deliveries, 1, "exactly one email should be delivered");
@@ -417,4 +420,112 @@ test("auth Worker rejects oversized streamed bodies without Content-Length befor
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 413);
   assert.equal(databaseTouched, false);
+});
+
+
+test("duplicate pending registration queues verification delivery without waiting for the mail provider", async () => {
+  const user = {
+    id: "user-duplicate",
+    email_normalized: "duplicate@example.com",
+    status: "pending",
+  };
+  const db = new FakeD1({ user });
+  const originalBatch = db.batch.bind(db);
+  let firstBatch = true;
+  db.batch = async (statements) => {
+    if (firstBatch && statements[0]?.sql.startsWith("INSERT INTO users")) {
+      firstBatch = false;
+      throw new Error("UNIQUE constraint failed: users.email_normalized");
+    }
+    return originalBatch(statements);
+  };
+
+  let releaseDelivery;
+  const deliveryGate = new Promise((resolve) => { releaseDelivery = resolve; });
+  let deliveryStarted = false;
+  const env = {
+    DB: db,
+    PASSWORD_PEPPER: pepper,
+    EMAIL_DELIVERY_TOKEN: "test-internal-token",
+    APP_ORIGIN: "https://woe.example",
+    EMAIL_DELIVERY: {
+      fetch: async () => {
+        deliveryStarted = true;
+        await deliveryGate;
+        return new Response("accepted", { status: 202 });
+      },
+    },
+  };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
+
+  const response = await worker.fetch(request("/api/auth/register", {
+    email: user.email_normalized,
+    password: "A-long-test-password-123",
+    displayName: "Duplicate User",
+  }), env, ctx);
+
+  assert.equal(response.status, 202);
+  assert.equal(backgroundTasks.length, 1);
+  // The response must be available before the provider is released. The
+  // waitUntil task is then allowed to finish and must reach the provider.
+  releaseDelivery();
+  await Promise.all(backgroundTasks);
+  assert.equal(deliveryStarted, true);
+});
+
+test("failed login for an existing account does not perform a response-path audit write", async () => {
+  const salt = base64url(new Uint8Array(16).fill(9));
+  const correctPassword = "A-correct-test-password-123";
+  const material = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(correctPassword + pepper),
+    "PBKDF2",
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    hash: "SHA-256",
+    salt: Buffer.from(salt, "base64url"),
+    iterations: 310000,
+  }, material, 256);
+  const user = {
+    id: "user-wrong-password",
+    email_normalized: "known@example.com",
+    password_hash: base64url(new Uint8Array(bits)),
+    password_salt: salt,
+    password_iterations: 310000,
+    status: "active",
+  };
+  const db = new FakeD1({ user });
+  const originalPrepare = db.prepare.bind(db);
+  let releaseAudit;
+  const auditGate = new Promise((resolve) => { releaseAudit = resolve; });
+  db.prepare = (sql) => {
+    const statement = originalPrepare(sql);
+    if (sql.startsWith("INSERT INTO audit_logs")) {
+      const originalRun = statement.run.bind(statement);
+      statement.run = async () => {
+        await auditGate;
+        return originalRun();
+      };
+    }
+    return statement;
+  };
+  const backgroundTasks = [];
+  const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
+  const response = await worker.fetch(request("/api/auth/login", {
+    email: user.email_normalized,
+    password: "A-wrong-test-password-123",
+  }), { DB: db, PASSWORD_PEPPER: pepper }, ctx);
+
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).error, "Neplatný e-mail nebo heslo.");
+  assert.equal(backgroundTasks.length, 1, "failed-login audit must be scheduled outside the response path");
+  assert.equal(db.auditRows.length, 0, "the HTTP response must not wait for the audit write");
+  releaseAudit();
+  await Promise.all(backgroundTasks);
+  assert.equal(db.auditRows.length, 1, "failed login must remain available in the audit trail");
+  assert.equal(db.auditRows[0][2], "auth.login_failed");
 });
