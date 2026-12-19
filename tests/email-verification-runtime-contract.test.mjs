@@ -22,6 +22,13 @@ test("registration creates a pending account without an authenticated session", 
   assert.doesNotMatch(register, /createSession|Set-Cookie/);
 });
 
+test("session cookies are host-only __Host cookies", () => {
+  assert.match(worker, /readCookie\(request, "__Host-woe_session"\)/);
+  assert.match(worker, /Set-Cookie": \`__Host-woe_session=/);
+  assert.match(worker, /HttpOnly; Secure; SameSite=Lax; Path=\//);
+  assert.doesNotMatch(worker, /Domain=/);
+});
+
 test("sessions and login require the persisted email verification marker", () => {
   assert.match(worker, /u\.email_verified_at, p\.display_name/);
   assert.match(worker, /row\.status !== "active" \|\| !row\.email_verified_at/);
@@ -59,6 +66,8 @@ test("verification redemption uses a unique per-request marker and maintenance p
   assert.match(cleanup, /tokenRetentionCutoff/);
   assert.match(cleanup, /DELETE FROM email_verification_tokens/);
   assert.match(cleanup, /DELETE FROM password_setup_tokens/);
+  assert.match(cleanup, /DELETE FROM sessions WHERE id IN/);
+  assert.match(cleanup, /ORDER BY expires_at LIMIT 100/);
   assert.match(cleanup, /consumed_at IS NOT NULL AND consumed_at < \?/);
   assert.match(cleanup, /expires_at < \?/);
 });
@@ -69,7 +78,8 @@ test("verification and resend routes are wired and rate limited", () => {
   assert.match(worker, /path === "\/api\/auth\/set-password"/);
   assert.match(worker, /rateLimitPair\(request, env, "verify"/);
   assert.match(worker, /rateLimitPair\(request, env, "password-setup"/);
-  assert.match(worker, /rateLimitPair\(request, env, "resend"/);
+  assert.match(worker, /rateLimit\(request, env, "resend"\)/);
+  assert.doesNotMatch(worker, /rateLimitPair\(request, env, "resend"/);
   assert.match(worker, /VERIFICATION_RESEND_COOLDOWN_SECONDS = 60/);
 });
 test("verification mail uses only a configured HTTPS origin and a provider service binding", () => {
