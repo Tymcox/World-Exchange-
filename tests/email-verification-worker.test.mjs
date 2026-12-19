@@ -164,6 +164,13 @@ test("registration creates a pending account without issuing a session, even if 
   };
   const backgroundTasks = [];
   const ctx = { waitUntil(task) { backgroundTasks.push(task); } };
+  const originalBatch = db.batch.bind(db);
+  let releasePersistence;
+  const persistenceGate = new Promise((resolve) => { releasePersistence = resolve; });
+  db.batch = async (statements) => {
+    await persistenceGate;
+    return originalBatch(statements);
+  };
   const response = await worker.fetch(request("/api/auth/register", {
     email: "new@example.com",
     password: "A-long-test-password-123",
@@ -171,8 +178,9 @@ test("registration creates a pending account without issuing a session, even if 
   }), env, ctx);
   assert.equal(response.status, 202);
   assert.equal(response.headers.get("Set-Cookie"), null);
-  assert.equal(db.users.size, 0, "account persistence must be deferred from the HTTP response");
+  assert.equal(db.users.size, 0, "HTTP response must not wait for account persistence");
   assert.equal(backgroundTasks.length, 1);
+  releasePersistence();
   await Promise.all(backgroundTasks);
   assert.equal(db.users.size, 1);
   assert.equal([...db.users.values()][0].status, "pending");
