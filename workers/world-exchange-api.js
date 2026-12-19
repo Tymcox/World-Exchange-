@@ -82,6 +82,13 @@ async function incrementRateLimit(env, bucketKey) {
   const row = await env.DB.prepare(
     "INSERT INTO auth_rate_limits (bucket_key, window_started_at, attempts) VALUES (?, ?, 1) ON CONFLICT(bucket_key) DO UPDATE SET window_started_at = CASE WHEN excluded.window_started_at - auth_rate_limits.window_started_at >= ? THEN excluded.window_started_at ELSE auth_rate_limits.window_started_at END, attempts = CASE WHEN excluded.window_started_at - auth_rate_limits.window_started_at >= ? THEN 1 ELSE auth_rate_limits.attempts + 1 END RETURNING attempts",
   ).bind(bucketKey, now, RATE_WINDOW_SECONDS, RATE_WINDOW_SECONDS).first();
+  // Prune stale identities periodically so arbitrary email/IP attempts cannot
+  // grow this table forever. The 24-hour retention is far beyond the 15-minute
+  // enforcement window and does not affect active throttles.
+  if (now % 300 === 0) {
+    await env.DB.prepare("DELETE FROM auth_rate_limits WHERE window_started_at < ?")
+      .bind(now - 86400).run().catch(() => {});
+  }
   return Number(row?.attempts || 0) <= RATE_MAX_ATTEMPTS;
 }
 
@@ -314,7 +321,7 @@ async function handleRegister(request, env, ctx) {
   const password = body.password;
   const displayName = typeof body.displayName === "string" ? body.displayName.trim().slice(0, 80) : null;
 
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (email.length > 254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
     return json({ error: "Zadejte platnou e-mailovou adresu." }, 400);
   }
   if (password.length < 12 || password.length > 128) {
@@ -324,41 +331,41 @@ async function handleRegister(request, env, ctx) {
     return json({ error: "Příliš mnoho pokusů. Zkuste to později." }, 429);
   }
 
+  // Both fresh and duplicate addresses do the same bounded password work on
+  // the response path. Account writes, lookup and mail delivery are deferred.
   const salt = base64url(crypto.getRandomValues(new Uint8Array(16)));
   const passwordHash = await derivePassword(password, salt, env.PASSWORD_PEPPER);
   const userId = crypto.randomUUID();
-
   const createdAt = new Date().toISOString();
-  try {
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
-      ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName),
-      env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)").bind(userId, displayName),
-      env.DB.prepare(
-        "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ).bind(crypto.randomUUID(), userId, "account.created", "user", userId, JSON.stringify({ status: "pending" }), createdAt),
-    ]);
-  } catch (error) {
-    if (!String(error).toLowerCase().includes("unique")) throw error;
-    // Do not look up an existing account on the response path. Both successful
-    // and duplicate registrations perform the same account lookup in the
-    // background, so the HTTP response does not expose that branch.
-  }
 
-  const deliveryTask = (async () => {
+  const registrationTask = (async () => {
+    try {
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO users (id, email_normalized, password_hash, password_salt, password_iterations, display_name, status) VALUES (?, ?, ?, ?, ?, ?, 'pending')",
+        ).bind(userId, email, passwordHash, salt, PASSWORD_ITERATIONS, displayName),
+        env.DB.prepare("INSERT INTO user_profiles (user_id, display_name) VALUES (?, ?)").bind(userId, displayName),
+        env.DB.prepare(
+          "INSERT INTO audit_logs (id, actor_user_id, action, entity_type, entity_id, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        ).bind(crypto.randomUUID(), userId, "account.created", "user", userId, JSON.stringify({ status: "pending" }), createdAt),
+      ]);
+    } catch (error) {
+      if (!String(error).toLowerCase().includes("unique")) throw error;
+      // Duplicate registration intentionally follows the same background path.
+    }
+
     const candidate = await env.DB.prepare(
       "SELECT id, email_normalized AS email, status FROM users WHERE email_normalized = ? LIMIT 1",
     ).bind(email).first();
     if (candidate?.status === "pending") await issueVerificationEmail(candidate, env);
   })();
-  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(deliveryTask);
-  else deliveryTask.catch(() => {});
+
+  if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(registrationTask);
+  else registrationTask.catch(() => {});
   return json({
     notice: "Pokud lze účet vytvořit, pošleme na uvedenou adresu instrukce k ověření.",
   }, 202);
 }
-
 async function handleLogin(request, env, ctx) {
   const parsed = await parseAuthBody(request);
   if (parsed.tooLarge) return json({ error: "Požadavek je příliš velký." }, 413);
