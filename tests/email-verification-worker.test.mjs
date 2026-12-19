@@ -27,7 +27,7 @@ class FakeStatement {
       const user = [...this.db.users.values()].find((item) => item.email_normalized === v[0]);
       return user ? { id: user.id, email: user.email_normalized, status: user.status } : null;
     }
-    if (s.includes("SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ?")) {
+    if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM password_setup_tokens")) {\n      const token = this.db.passwordSetupTokens.find((item) => item.token_hash === v[0] && item.created_at === v[1]);\n      return token ? { id: token.user_id } : null;\n    }\n    if (s.includes("SELECT id FROM email_verification_tokens WHERE user_id = ? AND created_at > ?")) {
       return this.db.tokens.find((item) => item.user_id === v[0] && item.created_at > v[1]) || null;
     }
     if (s.includes("SELECT id FROM users WHERE id = (SELECT user_id FROM email_verification_tokens")) {
@@ -61,7 +61,7 @@ class FakeStatement {
 class FakeD1 {
   constructor({ user, token, rateLimitRow } = {}) {
     this.users = new Map(user ? [[user.id, { ...user }]] : []);
-    this.tokens = token ? [{ ...token }] : [];
+    this.tokens = token ? [{ ...token }] : [];\n    this.passwordSetupTokens = [];
     this.rateLimits = new Map();
     this.auditRows = [];
     this.sessions = [];
@@ -81,9 +81,8 @@ class FakeD1 {
       const v = statement.values;
       if (s.startsWith("INSERT INTO users")) {
         const user = {
-          id: v[0], email_normalized: v[1], password_hash: v[2],
-          password_salt: v[3], password_iterations: v[4],
-          display_name: v[5], status: "pending",
+          id: v[0], email_normalized: v[1], display_name: v[2],
+          password_hash: null, password_salt: null, password_iterations: null, status: "pending",
         };
         this.users.set(user.id, user);
         results.push({ meta: { changes: 1 } });
@@ -115,29 +114,52 @@ class FakeD1 {
         results.push({ meta: { changes: recent ? 0 : 1 } });
       } else if (s.startsWith("UPDATE email_verification_tokens SET consumed_at = ? WHERE token_hash = ?")) {
         const item = this.tokens.find((entry) =>
-          entry.token_hash === v[1] &&
-          entry.consumed_at === null &&
-          entry.expires_at > v[2] &&
-          this.users.get(entry.user_id)?.status === "pending"
+          entry.token_hash === v[1] && entry.consumed_at === null &&
+          entry.expires_at > v[2] && this.users.get(entry.user_id)?.status === "pending"
         );
         if (item) item.consumed_at = v[0];
         results.push({ meta: { changes: item ? 1 : 0 } });
+      } else if (s.startsWith("UPDATE users SET email_verified_at = ?")) {
+        const item = this.tokens.find((entry) => entry.token_hash === v[1] && entry.consumed_at === v[2]);
+        const user = item ? this.users.get(item.user_id) : null;
+        if (user && user.status === "pending") { user.email_verified_at = v[0]; results.push({ meta: { changes: 1 } }); }
+        else results.push({ meta: { changes: 0 } });
+      } else if (s.startsWith("DELETE FROM password_setup_tokens WHERE user_id =")) {
+        const item = this.tokens.find((entry) => entry.token_hash === v[0] && entry.consumed_at === v[1]);
+        const before = this.passwordSetupTokens.length;
+        this.passwordSetupTokens = this.passwordSetupTokens.filter((entry) => entry.user_id !== item?.user_id || entry.consumed_at !== null);
+        results.push({ meta: { changes: before - this.passwordSetupTokens.length } });
+      } else if (s.startsWith("INSERT INTO password_setup_tokens")) {
+        const item = this.tokens.find((entry) => entry.token_hash === v[4] && entry.consumed_at === v[5]);
+        const user = item ? this.users.get(item.user_id) : null;
+        const valid = Boolean(user && user.status === "pending" && user.email_verified_at === v[6]);
+        if (valid) this.passwordSetupTokens.push({ id: v[0], user_id: item.user_id, token_hash: v[1], expires_at: v[2], created_at: v[3], consumed_at: null });
+        results.push({ meta: { changes: valid ? 1 : 0 } });
+      } else if (s.startsWith("UPDATE password_setup_tokens SET consumed_at = ?")) {
+        const item = this.passwordSetupTokens.find((entry) => entry.token_hash === v[1] && entry.consumed_at === null && entry.expires_at > v[2] && this.users.get(entry.user_id)?.status === "pending");
+        if (item) item.consumed_at = v[0];
+        results.push({ meta: { changes: item ? 1 : 0 } });
+      } else if (s.startsWith("UPDATE users SET password_hash =")) {
+        const item = this.passwordSetupTokens.find((entry) => entry.token_hash === v[3] && entry.consumed_at === v[4]);
+        const user = item ? this.users.get(item.user_id) : null;
+        if (user && user.status === "pending" && user.email_verified_at) {
+          user.password_hash = v[0]; user.password_salt = v[1]; user.password_iterations = v[2]; user.status = "active";
+          results.push({ meta: { changes: 1 } });
+        } else results.push({ meta: { changes: 0 } });
+      } else if (s.startsWith("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM password_setup_tokens")) {
+        const item = this.passwordSetupTokens.find((entry) => entry.token_hash === v[0] && entry.consumed_at === v[1]);
+        const before = this.sessions.length;
+        this.sessions = this.sessions.filter((session) => session.user_id !== item?.user_id);
+        results.push({ meta: { changes: before - this.sessions.length } });
+      } else if (s.startsWith("INSERT INTO audit_logs")) {
+        this.auditRows.push(v);
+        results.push({ meta: { changes: 1 } });
       } else if (s.startsWith("DELETE FROM sessions WHERE user_id = (SELECT user_id FROM email_verification_tokens")) {
         const item = this.tokens.find((entry) => entry.token_hash === v[0] && entry.consumed_at === v[1]);
         const userId = item?.user_id;
         const before = this.sessions.length;
         this.sessions = this.sessions.filter((session) => session.user_id !== userId);
         results.push({ meta: { changes: before - this.sessions.length } });
-      } else if (s.startsWith("UPDATE users SET status = 'active'")) {
-        const item = this.tokens.find((entry) => entry.token_hash === v[1] && entry.consumed_at === v[2]);
-        const user = item ? this.users.get(item.user_id) : null;
-        if (user && user.status === "pending") {
-          user.status = "active";
-          user.email_verified_at = v[0];
-          results.push({ meta: { changes: 1 } });
-        } else {
-          results.push({ meta: { changes: 0 } });
-        }
       } else {
         throw new Error("Unhandled fake D1 batch statement: " + s);
       }
