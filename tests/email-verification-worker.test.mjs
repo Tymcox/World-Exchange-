@@ -1,25 +1,4 @@
-imp
-
-test("login rate limiting is IP-scoped and another caller cannot lock a victim by email", async () => {
-  const salt = base64url(new Uint8Array(16).fill(5));
-  const password = "A-correct-test-password-456";
-  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password + pepper), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(salt, "base64url"), iterations: 310000 }, material, 256);
-  const user = { id:"user-login-throttle", email_normalized:"victim@example.com", password_hash:base64url(new Uint8Array(bits)), password_salt:salt, password_iterations:310000, status:"active" };
-  const db = new FakeD1({ user });
-  for (let n=0;n<10;n++) {
-    const response = await worker.fetch(new Request("https://api.example/api/auth/login", {
-      method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"192.0.2.10"},
-      body:JSON.stringify({email:user.email_normalized,password:"wrong-password-123"}),
-    }), {DB:db,PASSWORD_PEPPER:pepper});
-    assert.equal(response.status,401);
-  }
-  const victimLogin = await worker.fetch(new Request("https://api.example/api/auth/login", {
-    method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"198.51.100.20"},
-    body:JSON.stringify({email:user.email_normalized,password}),
-  }), {DB:db,PASSWORD_PEPPER:pepper});
-  assert.equal(victimLogin.status,200,"another IP must not exhaust the victim's login bucket");
-});ort test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../workers/world-exchange-api.js";
 
@@ -255,6 +234,27 @@ test("pending users cannot log in even with the correct password", async () => {
   assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(db.sessions.length, 0);
 });
+
+test("login rate limiting is IP-scoped and another caller cannot lock a victim by email", async () => {
+  const salt = base64url(new Uint8Array(16).fill(5));
+  const password = "A-correct-test-password-456";
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password + pepper), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Buffer.from(salt, "base64url"), iterations: 310000 }, material, 256);
+  const user = { id:"user-login-throttle", email_normalized:"victim@example.com", password_hash:base64url(new Uint8Array(bits)), password_salt:salt, password_iterations:310000, status:"active" };
+  const db = new FakeD1({ user });
+  for (let n=0;n<10;n++) {
+    const response = await worker.fetch(new Request("https://api.example/api/auth/login", {
+      method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"192.0.2.10"},
+      body:JSON.stringify({email:user.email_normalized,password:"wrong-password-123"}),
+    }), {DB:db,PASSWORD_PEPPER:pepper});
+    assert.equal(response.status,401);
+  }
+  const victimLogin = await worker.fetch(new Request("https://api.example/api/auth/login", {
+    method:"POST", headers:{Origin:"https://api.example","Content-Type":"application/json","CF-Connecting-IP":"198.51.100.20"},
+    body:JSON.stringify({email:user.email_normalized,password}),
+  }), {DB:db,PASSWORD_PEPPER:pepper});
+  assert.equal(victimLogin.status,200,"another IP must not exhaust the victim's login bucket");
+})
 
 test("mailbox verification issues a one-time password setup token but does not activate the account", async () => {
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
