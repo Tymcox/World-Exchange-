@@ -296,7 +296,7 @@ authForm.addEventListener("submit", async event => {
   }
   authBusy = true;
   authSubmit.disabled = true;
-  authSubmit.textContent = "Odesílám…";
+  applyAuthLanguage();
   authMessage.textContent = "";
   try {
     const response = await fetch("/api/auth/" + authMode, {
