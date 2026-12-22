@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Ověření e-mailu | WORLD OF EXCHANGE</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #090d14; color: #eef3fb; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 24px; }
+    main { width: min(100%, 520px); padding: 36px; border: 1px solid #293445; border-radius: 20px; background: #111925; box-shadow: 0 24px 80px #0008; }
+    .brand { color: #80b7ff; font-size: 13px; font-weight: 800; letter-spacing: .16em; }
+    h1 { margin: 18px 0 10px; font-size: clamp(26px, 5vw, 36px); }
+    p { color: #b7c3d4; line-height: 1.65; }
+    #status { margin-top: 24px; padding: 16px; border-radius: 12px; background: #1b2939; }
+    #status[data-state="success"] { color: #9af0c1; background: #123226; }
+    #status[data-state="error"] { color: #ffc0bd; background: #3a2024; }
+    a { display: inline-block; margin-top: 22px; color: #9cc8ff; font-weight: 700; }
+    form { display: none; margin-top: 20px; }
+    form[data-visible="true"] { display: grid; gap: 10px; }
+    form label { margin-top: 6px; color: #d7e1ef; font-size: 14px; }
+    input, button { width: 100%; padding: 13px 14px; border-radius: 10px; font: inherit; }
+    input { border: 1px solid #43536a; background: #0b121d; color: #eef3fb; }
+    button { border: 0; background: #79b4ff; color: #07111f; font-weight: 800; cursor: pointer; }
+    .small { margin-top: 24px; font-size: 12px; color: #8190a4; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">WORLD OF EXCHANGE</div>
+    <h1 id="heading">Ověření e-mailu</h1>
+    <p id="intro">Ověřujeme bezpečnostní odkaz. Chvíli strpení.</p>
+    <div id="status" role="status" aria-live="polite">Odkaz je připraven. Pokračujte stisknutím tlačítka pro ověření.</div>
+    <button id="verifyButton" type="button" hidden>Ověřit e-mail</button>
+    <form id="passwordForm">
+      <label id="newPasswordLabel" for="newPassword">Nové heslo</label>
+      <input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <label id="confirmPasswordLabel" for="confirmPassword">Potvrdit heslo</label>
+      <input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <button id="passwordButton" type="submit">Nastavit heslo a aktivovat účet</button>
+    </form>
+    <form id="resendForm">
+      <label id="resendLabel" for="resendEmail">Poslat nový ověřovací e-mail</label>
+      <input id="resendEmail" type="email" autocomplete="email" required placeholder="Váš e-mail">
+      <button id="resendButton" type="submit">Odeslat znovu</button>
+    </form>
+    <a id="login" href="/">Pokračovat na hlavní stránku</a>
+    <p class="small">Pokud odkaz vypršel, požádejte na přihlašovací stránce o nové zaslání ověřovacího e-mailu.</p>
+  </main>
+  <script>
+    (() => {
+      const language = (navigator.language || "cs").toLowerCase().startsWith("de")
+        ? "de"
+        : (navigator.language || "cs").toLowerCase().startsWith("en") ? "en" : "cs";
+      const copy = {
+        cs: {
+          heading: "Ověření e-mailu",
+          intro: "Ověřujeme bezpečnostní odkaz. Chvíli strpení.",
+          pending: "Odkaz je připraven. Pokračujte stisknutím tlačítka pro ověření.",
+          verifyButton: "Ověřit e-mail",
+          success: "E-mail byl úspěšně ověřen. Nyní se můžete přihlásit.",
+          failure: "Odkaz není platný, již byl použit nebo vypršel. Požádejte o nový.",
+          unavailable: "Ověření se nyní nepodařilo. Zkuste to prosím později.",
+          login: "Pokračovat na hlavní stránku",
+          resendLabel: "Poslat nový ověřovací e-mail", resendPlaceholder: "Váš e-mail", resendButton: "Odeslat znovu", resendSent: "Pokud účet vyžaduje ověření, pošleme další instrukce.",
+          newPassword:"Nové heslo", confirmPassword:"Potvrdit heslo", passwordButton:"Nastavit heslo a aktivovat účet", passwordMismatch:"Hesla se neshodují.", passwordShort:"Heslo musí mít alespoň 12 znaků.", passwordPending:"Nastavte si vlastní heslo. Účet se aktivuje až po tomto kroku.", passwordSuccess:"Heslo je nastaveno. Účet je aktivní, nyní se můžete přihlásit.",
+        },
+        en: {
+          heading: "Verify your email",
+          intro: "We are checking your secure verification link.",
+          pending: "Your link is ready. Press the button to verify your email.",
+          verifyButton: "Verify email",
+          success: "Your email is verified. You can now sign in.",
+          failure: "This link is invalid, already used, or expired. Request a new one.",
+          unavailable: "Verification is temporarily unavailable. Please try again later.",
+          login: "Continue to the home page",
+          resendLabel: "Send another verification email", resendPlaceholder: "Your email address", resendButton: "Send again", resendSent: "If the account needs verification, further instructions will be sent.",
+          newPassword:"New password", confirmPassword:"Confirm password", passwordButton:"Set password and activate account", passwordMismatch:"The passwords do not match.", passwordShort:"Your password must contain at least 12 characters.", passwordPending:"Create your own password. Your account will activate only after this step.", passwordSuccess:"Your password is set. Your account is active and you can now sign in.",
+        },
+        de: {
+          heading: "E-Mail bestätigen",
+          intro: "Der sichere Bestätigungslink wird überprüft.",
+          pending: "Der Link ist bereit. Klicken Sie auf die Schaltfläche, um Ihre E-Mail zu bestätigen.",
+          verifyButton: "E-Mail bestätigen",
+          success: "Ihre E-Mail wurde bestätigt. Sie können sich jetzt anmelden.",
+          failure: "Der Link ist ungültig, wurde bereits verwendet oder ist abgelaufen. Fordern Sie einen neuen an.",
+          unavailable: "Die Bestätigung ist momentan nicht verfügbar. Bitte versuchen Sie es später erneut.",
+          login: "Zur Startseite",
+          resendLabel: "Neue Bestätigungs-E-Mail senden", resendPlaceholder: "Ihre E-Mail-Adresse", resendButton: "Erneut senden", resendSent: "Falls das Konto bestätigt werden muss, senden wir weitere Anweisungen.",
+          newPassword:"Neues Passwort", confirmPassword:"Passwort bestätigen", passwordButton:"Passwort festlegen und Konto aktivieren", passwordMismatch:"Die Passwörter stimmen nicht überein.", passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.", passwordPending:"Legen Sie Ihr eigenes Passwort fest. Erst danach wird Ihr Konto aktiviert.", passwordSuccess:"Ihr Passwort wurde festgelegt. Ihr Konto ist aktiv und Sie können sich anmelden.",
+        },
+      }[language];
+
+      document.documentElement.lang = language;
+      document.getElementById("heading").textContent = copy.heading;
+      document.getElementById("intro").textContent = copy.intro;
+      document.getElementById("login").textContent = copy.login;
+      const passwordForm = document.getElementById("passwordForm");
+      const newPassword = document.getElementById("newPassword");
+      const confirmPassword = document.getElementById("confirmPassword");
+      const passwordButton = document.getElementById("passwordButton");
+      document.getElementById("newPasswordLabel").textContent = copy.newPassword;
+      document.getElementById("confirmPasswordLabel").textContent = copy.confirmPassword;
+      passwordButton.textContent = copy.passwordButton;
+      const resendForm = document.getElementById("resendForm");
+      const resendEmail = document.getElementById("resendEmail");
+      const resendLabel = document.getElementById("resendLabel");
+      const resendButton = document.getElementById("resendButton");
+      resendLabel.textContent = copy.resendLabel;
+      resendEmail.placeholder = copy.resendPlaceholder;
+      resendButton.textContent = copy.resendButton;
+      const status = document.getElementById("status");
+      const verifyButton = document.getElementById("verifyButton");
+      verifyButton.textContent = copy.verifyButton;
+      status.textContent = copy.pending;
+
+      resendForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        resendButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/resend-verification", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: resendEmail.value }),
+          });
+          if (!response.ok) throw new Error("resend_failed");
+          status.dataset.state = "success";
+          status.textContent = copy.resendSent;
+        } catch {
+          status.dataset.state = "error";
+          status.textContent = copy.unavailable;
+        } finally {
+          resendButton.disabled = false;
+        }
+      });
+
+      let passwordSetupToken = null;
+      passwordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (!passwordSetupToken) return;
+        if (newPassword.value.length < 12) { status.dataset.state = "error"; status.textContent = copy.passwordShort; return; }
+        if (newPassword.value !== confirmPassword.value) { status.dataset.state = "error"; status.textContent = copy.passwordMismatch; return; }
+        passwordButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/set-password", { method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body:JSON.stringify({token:passwordSetupToken,password:newPassword.value}) });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.ok !== true) throw new Error(result.error || "password_setup_failed");
+          passwordSetupToken = null;
+          passwordForm.hidden = true;
+          passwordForm.dataset.visible = "false";
+          newPassword.value = ""; confirmPassword.value = "";
+          status.dataset.state = "success"; status.textContent = copy.passwordSuccess;
+        } catch {
+          status.dataset.state = "error"; status.textContent = copy.unavailable;
+          resendForm.dataset.visible = "true";
+        } finally { passwordButton.disabled = false; }
+      });
+
+      const url = new URL(window.location.href);
+      const token = url.hash.slice(1);
+      const emailFromQuery = url.searchParams.get("email");
+      if (emailFromQuery && emailFromQuery.length <= 254) resendEmail.value = emailFromQuery;
+      window.history.replaceState(null, "", url.pathname);
+
+      if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
+        status.dataset.state = "error";
+        status.textContent = copy.failure;
+        resendForm.dataset.visible = "true";
+        return;
+      }
+
+      // Do not redeem on page load: mail security scanners may visit links automatically.
+      // The one-time token is consumed only after an explicit click by the mailbox owner.
+      verifyButton.hidden = false;
+      verifyButton.addEventListener("click", async () => {
+        verifyButton.disabled = true;
+        try {
+          const response = await fetch("/api/auth/verify-email", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ token }),
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.ok !== true) {
+            status.dataset.state = "error";
+            status.textContent = response.status >= 500 ? copy.unavailable : copy.failure;
+            resendForm.dataset.visible = "true";
+            verifyButton.hidden = true;
+            return;
+          }
+          if (typeof result.passwordSetupToken !== "string" ||
+              !/^[A-Za-z0-9_-]{43}$/.test(result.passwordSetupToken)) {
+            status.dataset.state = "error";
+            status.textContent = copy.unavailable;
+            resendForm.dataset.visible = "true";
+            verifyButton.hidden = true;
+            return;
+          }
+          passwordSetupToken = result.passwordSetupToken;
+          verifyButton.hidden = true;
+          passwordForm.hidden = false;
+          passwordForm.dataset.visible = "true";
+          status.dataset.state = "success";
+          status.textContent = copy.passwordPending;
+        } catch {
+          status.dataset.state = "error";
+          status.textContent = copy.unavailable;
+          verifyButton.disabled = false;
+          resendForm.dataset.visible = "true";
+        }
+      });
+
+    })();
+  </script>
+</body>
+</html>

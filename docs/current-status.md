@@ -1,3 +1,103 @@
+# Production readiness update — 2026-12-19
+
+This is the latest verified status. Older snapshots below are historical and must not be treated as current where they differ.
+
+## GitHub release candidates
+
+- Repository: `Tymcox/World-Exchange-`.
+- PR #11 remains open and Draft, based on `main`. Current HEAD: `9df8a800e512fc3ec7670a7413edb0fe541c748c`.
+- PR #15 remains open and Draft, based on `integration/auth-email-launch`. Its seller-draft implementation has been synchronized with the latest integration-base changes; fresh validation is required on the resulting HEAD.
+- All five required GitHub Actions workflows must be re-run and confirmed against the resulting post-integration PR #15 HEAD.
+- Previous Codex review receipts refer to older commits and are not valid release evidence for the resulting PR #15 HEAD.
+- Fresh code review and independent security review are required for the exact resulting PR #15 full SHA; neither is considered complete until a matching receipt and findings state are read back.
+- PR #11 has no unresolved review threads after read-back. PR #15 has no unresolved review threads after read-back; the stale-response and seller-eligibility findings have been fixed and their threads resolved.
+- No PR has been merged. No production deployment or production binding change has been performed.
+
+## Preview and API verification
+
+- An isolated Pages preview exists at `https://d5e0123d.world-of-exchange.pages.dev`, deployed from the earlier PR #15 commit `7c606ac001e0823df31cdc773168e4752026d6a2`.
+- The preview uses `world-exchange-api-staging` and TEST D1, not production.
+- Read-only preview checks previously confirmed homepage delivery, API health, source catalogue response (335 research-only records), anonymous auth state, and denial of anonymous seller-draft access.
+- The preview has not yet been redeployed from the latest post-integration PR #15 HEAD; browser/API smoke tests for that exact build remain pending.
+
+## Database and migration status
+
+- Production D1 has migration records through `0009_legacy_account_reverification.sql`; it has 335 source records, zero users, zero sessions, zero listings, and zero seeded categories.
+- TEST D1 has the same source catalogue and six seeded categories from migration `0006_seed_categories.sql`; it has zero users, zero sessions, and zero listings.
+- Migration `0006_seed_categories.sql` inserts six first-party categories with `INSERT OR IGNORE`. It has been applied and verified in TEST D1 only.
+- Production D1 has a different recorded migration history, including `0002_core_marketplace.sql`, and does not show migration 0006. Do not apply 0006 to production until the production schema and migration history have been reconciled and the release/security gates have passed.
+- No production data was modified during this update.
+
+## Cloudflare production blockers
+
+- Pages project: `world-of-exchange`; no canonical production deployment or project-controlled custom domain is confirmed.
+- Production Pages `WOE_API` still targets the legacy test Worker `world-exchange-api-test`, not the production API Worker. This is a release blocker.
+- The separate production API Worker is bound to production D1 and the private production email adapter. Staging remains isolated on TEST D1.
+- Real email delivery is fail-closed until a verified sender domain and provider credentials are configured and tested.
+- No production email, public listing publication, authorized external-feed import, direct bidding, payments, or partner commissions are enabled.
+
+## Implemented capability versus remaining product work
+
+- Authentication, email verification, password setup, same-origin auth proxy, and seller-only private listing drafts are present in the open PR stack.
+- Seller drafts are not published listings. There is no complete public listing moderation/publication workflow, media upload pipeline, admin operations console, real auction lifecycle, atomic live bidding, or payment/payout system ready for launch.
+- All 335 source records remain research-only; imports and direct bidding are not authorized, and commissions are not agreed.
+- Legal, partner-permission, identity, consumer-protection, payment-provider, tax, and operational approvals remain separate launch gates.
+
+## Release decision
+
+Keep both PRs Draft and do not merge or deploy production until:
+1. Fresh code review and independent security review are recorded against the exact current full HEAD SHAs.
+2. Any new findings are fixed and CI is rerun on the resulting commits.
+3. The latest PR #15 code is deployed to an isolated preview and browser/API smoke-tested.
+4. Production Pages bindings, production D1 migration history, backups/restore, and production API behavior are reconciled and verified.
+5. A project-controlled domain and verified email sender/provider are configured and end-to-end tested.
+6. The public listing, moderation, auction, payments, legal, and operational scope is genuinely ready for the launch being claimed.
+
+
+---
+
+# Current verified snapshot — 2026-12-16
+
+This snapshot supersedes older notes below wherever they differ. It records read-back evidence from GitHub and the connected Cloudflare account. No production deployment, production database, payment, or live auction has been enabled.
+
+## GitHub
+
+- Repository: `Tymcox/World-Exchange-`; production branch: `main`.
+- Merged into `main`: baseline CI/static contracts (PR #2), email-verification schema/security contract (PR #5), and hardened email-delivery adapter validation (PR #10).
+- Consolidated integration PR: [PR #11](https://github.com/Tymcox/World-Exchange-/pull/11). It contains the account UI, same-origin auth proxy, email-verification flow, Pages service-binding proxy for the source directory, full source filters, and expanded tests.
+- PR #11's latest GitHub Actions checks passed after the latest code changes. It remains unmerged and undeployed because production configuration is incomplete.
+- The previous stacked PRs #1 and #3 are superseded by the consolidated integration work and should not be merged separately.
+
+## Cloudflare Pages and Workers
+
+- Pages project: `world-of-exchange`; production branch: `main`.
+- The project has only the default `world-of-exchange.pages.dev` domain configured. No custom domain or DNS zone is connected.
+- No canonical production deployment is present. The default production hostname currently does not serve a production deployment.
+- The latest recorded Pages deployment is an older preview from `feature/auth-flow-frontend`; the current integration branch has not been deployed as a preview.
+- Both Pages environments currently bind `WOE_API` to `world-exchange-api-test`. Production must be pointed to a separate production API Worker before release.
+- The test Worker has D1 binding `DB` and secret `PASSWORD_PEPPER`. It does not yet have the `EMAIL_DELIVERY` service binding or the required email-verification origin configuration.
+- Worker observability query-string redaction is now enabled and was verified by reading the settings back.
+
+## Test D1 database and source catalog
+
+- Database: `world-exchange-test`; 21 tables.
+- Users: 0. Listings: 0. Bids: 0.
+- Source records: 335. Of these, 285 have no public URL and 50 have a URL.
+- All 335 source records remain `research`, with listing import `not_authorized`, direct bidding `not_authorized`, and commissions `not_agreed`.
+- The email-verification migration `0005_email_verification.sql` is present in source control but has not been applied to the test D1 database.
+- The catalog filter controls now cover all 21 regions and all 11 source types represented in D1, with Czech, English and German labels.
+
+## Remaining release blockers
+
+1. Create a separate production D1 database and production API Worker; do not use the test database for live users.
+2. Back up the target database, review the migration order, apply the email-verification migration, and verify it by read-back.
+3. Configure the production application origin and an internal email-delivery service binding.
+4. Provide a verified sending domain and Resend credentials. No verified sender domain or Resend API secret is configured on the API Worker.
+5. Verify the source records and their official URLs/terms. Until then, keep every source read-only and unauthorized.
+6. Implement and test listing creation, seller moderation, media handling and administration. The visible listing cards remain clearly labelled demo content.
+7. Keep payments, partner commissions, external imports and live bidding disabled until legal, contractual, provider and technical checks are complete.
+8. Deploy the current integration to preview, run browser end-to-end tests, then create and verify the production deployment.
+
 # Verified implementation status
 
 Last checked: 2026-12-14 (UTC)

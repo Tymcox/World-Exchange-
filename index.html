@@ -20,7 +20,7 @@
     <nav class="main-nav" aria-label="Hlavní navigace">
       <a href="#explore">Prozkoumat</a><a href="#how">Jak to funguje</a><a href="#sell">Pro prodejce</a>
     </nav>
-    <div class="header-actions"><label class="language-picker"><span class="sr-only">Language</span><select id="language-select" class="language" aria-label="Language"><option value="cs">CS</option><option value="en">EN</option><option value="de">DE</option></select></label><button class="button button-quiet" type="button" data-toast="Registrace bude dostupná v další etapě.">Přihlásit se</button><button class="button button-gold" type="button" data-toast="Registrace bude dostupná v další etapě.">Vytvořit účet</button></div>
+    <div class="header-actions"><label class="language-picker"><span class="sr-only">Language</span><select id="language-select" class="language" aria-label="Language"><option value="cs">CS</option><option value="en">EN</option><option value="de">DE</option></select></label><button class="button button-quiet" id="auth-login-open" type="button">Přihlásit se</button><button class="button button-gold" id="auth-register-open" type="button">Vytvořit účet</button><div class="auth-account" id="auth-account" hidden><span id="auth-account-label"></span><button class="button button-quiet" id="auth-logout" type="button">Odhlásit</button></div></div>
     <button class="menu-toggle" aria-label="Otevřít menu" aria-expanded="false">☰</button>
   </header>
 
@@ -74,8 +74,8 @@
         </div>
         <div class="source-toolbar">
           <label><span class="sr-only">Hledat zdroj</span><input id="source-search" type="search" placeholder="Hledat aukční dům, tržiště nebo burzu…"></label>
-          <label><span class="sr-only">Oblast</span><select id="source-region"><option value="">Všechny oblasti</option><option>Australia/New Zealand</option><option>China</option><option>East Asia</option><option>India</option><option>Japan</option><option>Southeast Asia</option><option>Thailand</option><option>global</option></select></label>
-          <label><span class="sr-only">Typ zdroje</span><select id="source-type"><option value="">Všechny typy</option><option value="auction_house">Aukční domy</option><option value="marketplace">Tržiště</option><option value="marketplace_auction">Aukční tržiště</option><option value="vehicle_auction">Aukce vozidel</option><option value="stock_exchange">Akciové burzy</option><option value="derivatives_exchange">Derivátové burzy</option><option value="crypto_exchange">Krypto burzy</option></select></label>
+          <label><span class="sr-only">Oblast</span><select id="source-region"><option value="">Všechny oblasti</option><option value="Australia/New Zealand">Australia/New Zealand</option><option value="Bangladesh">Bangladesh</option><option value="Cambodia">Cambodia</option><option value="China">China</option><option value="East Asia">East Asia</option><option value="Hong Kong">Hong Kong</option><option value="India">India</option><option value="Indonesia">Indonesia</option><option value="Japan">Japan</option><option value="Malaysia">Malaysia</option><option value="Nepal">Nepal</option><option value="Pakistan">Pakistan</option><option value="Philippines">Philippines</option><option value="Singapore">Singapore</option><option value="South Korea">South Korea</option><option value="Southeast Asia">Southeast Asia</option><option value="Sri Lanka">Sri Lanka</option><option value="Taiwan">Taiwan</option><option value="Thailand">Thailand</option><option value="Vietnam">Vietnam</option><option value="global">global</option></select></label>
+          <label><span class="sr-only">Typ zdroje</span><select id="source-type"><option value="">Všechny typy</option><option value="auction_house">Aukční domy</option><option value="marketplace">Tržiště</option><option value="marketplace_auction">Aukční tržiště</option><option value="government_auction">Vládní aukce</option><option value="government_procurement">Veřejné zakázky</option><option value="real_estate_marketplace">Realitní tržiště</option><option value="vehicle_auction">Aukce vozidel</option><option value="vehicle_marketplace">Tržiště vozidel</option><option value="stock_exchange">Akciové burzy</option><option value="derivatives_exchange">Derivátové burzy</option><option value="crypto_exchange">Krypto burzy</option></select></label>
           <button class="button button-gold" id="source-search-button" type="button">Hledat zdroje</button>
         </div>
         <div class="source-grid" id="source-grid" aria-live="polite"></div>
@@ -92,9 +92,43 @@
       <article class="mode-card"><div class="mode-number">03</div><div class="mode-symbol">✦</div><h3>WOE AUCTIONS</h3><p>Vlastní aukce pořádané přímo na WORLD OF EXCHANGE. Vlastní pravidla, ověřené nabídky a auditovatelná historie.</p><span class="mode-status">VLASTNÍ AUKČNÍ SYSTÉM</span></article>
     </div></div></section>
 
-    <section class="seller-section section-wrap" id="sell"><div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Prodejci, aukční domy a obchodní partneři budou moci představit své nabídky mezinárodnímu publiku.</p><button class="button button-gold" data-toast="Partnerský program připravujeme pro další etapu.">Chci se stát partnerem <span>→</span></button></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div></section>
+    <section class="seller-section section-wrap" id="sell">
+      <div class="seller-panel"><div><div class="eyebrow">YOUR NEXT MOVE STARTS HERE</div><h2>Máte co nabídnout?<br><em>Spojte se se světem.</em></h2><p>Vytvořte nabídku, uložte ji jako soukromý koncept a připravte ji k pozdější kontrole. Zatím se nic nezveřejňuje.</p></div><div class="seller-graphic" aria-hidden="true"><div class="seller-ring"></div><div class="seller-star">✦</div><div class="seller-caption">YOUR MARKET.<br>YOUR WORLD.</div></div></div>
+      <div class="seller-login-hint" id="seller-login-hint"><strong id="seller-login-title">Nejprve se přihlaste a ověřte e-mail.</strong><p id="seller-login-text">Vytváření konceptů je dostupné pouze aktivním, ověřeným účtům. Přihlášení najdete v horní části stránky.</p></div>
+      <div class="seller-workspace" id="seller-workspace" hidden>
+        <div class="seller-workspace-head"><div><div class="eyebrow dark-eyebrow">SELLER WORKSPACE</div><h3 id="seller-form-title">Vytvořit koncept nabídky</h3><p id="seller-form-help">Vyplňte základní údaje. Koncept zůstane soukromý a nebude zveřejněn.</p></div><span class="seller-private-badge" id="seller-private-badge">SOUKROMÝ KONCEPT</span></div>
+        <form id="seller-listing-form">
+          <div class="seller-form-grid">
+            <label class="seller-field seller-field-wide"><span id="seller-label-title">Název nabídky</span><input id="seller-title" name="title" type="text" minlength="5" maxlength="120" required></label>
+            <label class="seller-field seller-field-wide"><span id="seller-label-description">Popis nabídky</span><textarea id="seller-description" name="description" minlength="20" maxlength="5000" rows="4" required></textarea></label>
+            <label class="seller-field"><span id="seller-label-category">Kategorie</span><select id="seller-category" name="categoryId" required><option value="collectibles">Sběratelství</option><option value="gemstones">Drahokamy</option><option value="industrial_equipment">Průmyslové vybavení</option><option value="luxury_goods">Luxusní zboží</option><option value="minerals_specimens">Minerály a vzorky</option><option value="vehicles">Vozidla</option></select></label>
+            <label class="seller-field"><span id="seller-label-sale-type">Typ nabídky</span><select id="seller-sale-type" name="saleType" required><option value="fixed_price">Pevná cena</option><option value="auction">Aukce (zatím pouze koncept)</option><option value="make_offer">Nabídka kupujícího</option></select></label>
+            <label class="seller-field"><span id="seller-label-price">Cena</span><input id="seller-price" name="price" type="number" min="0" max="999999999" step="0.01" inputmode="decimal" required></label>
+            <label class="seller-field"><span id="seller-label-currency">Měna</span><select id="seller-currency" name="currency"><option value="CZK">CZK</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+            <label class="seller-field"><span id="seller-label-country">Země (kód)</span><input id="seller-country" name="countryCode" type="text" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" value="CZ" required></label>
+            <label class="seller-field"><span id="seller-label-region">Region / kraj</span><input id="seller-region" name="region" type="text" maxlength="100"></label>
+            <label class="seller-field"><span id="seller-label-city">Město</span><input id="seller-city" name="city" type="text" maxlength="100"></label>
+          </div>
+          <div class="seller-form-actions"><button class="button button-gold" id="seller-submit" type="submit">Uložit soukromý koncept</button><button class="button button-quiet seller-cancel-edit" id="seller-cancel-edit" type="button" hidden>Zrušit úpravy</button><p class="seller-form-message" id="seller-form-message" role="status" aria-live="polite"></p></div>
+        </form>
+        <div class="seller-drafts"><div class="seller-drafts-head"><h3 id="seller-drafts-title">Moje koncepty</h3><button class="button button-quiet seller-refresh" id="seller-refresh" type="button">Obnovit</button></div><div class="seller-drafts-grid" id="seller-drafts-grid" aria-live="polite"></div><p class="seller-drafts-empty" id="seller-drafts-empty">Zatím nemáte žádné uložené koncepty.</p></div>
+      </div>
+    </section>
   </main>
   <footer class="site-footer"><a class="brand footer-brand" href="#"><span class="brand-mark">W</span><span>WORLD <b>OF</b> EXCHANGE<small>GLOBAL MARKETPLACE</small></span></a><span>© 2026 WORLD OF EXCHANGE</span><span>Globální tržiště. Lokální pravidla. Férový obchod.</span></footer>
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <div class="auth-dialog-head"><div><div class="eyebrow dark-eyebrow">WORLD OF EXCHANGE ACCOUNT</div><h2 id="auth-title">Přihlášení</h2></div><button class="auth-close" id="auth-close" type="button" aria-label="Zavřít">×</button></div>
+    <div class="auth-tabs"><button type="button" class="auth-tab is-active" id="auth-tab-login">Přihlásit se</button><button type="button" class="auth-tab" id="auth-tab-register">Vytvořit účet</button></div>
+    <form id="auth-form">
+      <label id="auth-name-wrap" hidden>Jméno nebo název firmy<input id="auth-name" name="displayName" type="text" maxlength="80" autocomplete="name"></label>
+      <label id="auth-email-wrap">E-mail<input id="auth-email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+      <label id="auth-password-wrap">Heslo<input id="auth-password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+      <p class="auth-help" id="auth-help">Použijte e-mail a heslo ke svému účtu.</p>
+      <p class="auth-message" id="auth-message" role="status" aria-live="polite"></p>
+      <button class="button button-gold auth-submit" id="auth-submit" type="submit">Přihlásit se</button>
+    </form>
+    <p class="auth-footnote" id="auth-footnote">Nové účty jsou zatím ve stavu čekajícím na ověření. Obchodování a přihazování není povoleno, dokud účet nebude aktivován.</p>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

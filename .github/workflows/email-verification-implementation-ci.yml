@@ -1,0 +1,40 @@
+name: WORLD OF EXCHANGE Email Verification Implementation CI
+
+on:
+  pull_request:
+    paths:
+      - "workers/world-exchange-api.js"
+      - "workers/email-delivery-resend.js"
+      - "wrangler.email-delivery.toml"
+      - "tests/email-delivery-resend.test.mjs"
+      - "verify-email.html"
+      - "docs/email-verification.md"
+      - "migrations/0005_email_verification.sql"
+      - "migrations/0008_password_setup_after_verification.sql"
+      - "migrations/0009_legacy_account_reverification.sql"
+      - "tests/email-verification-runtime-contract.test.mjs"
+      - "tests/email-verification-worker.test.mjs"
+      - "tests/email-delivery-resend.test.mjs"
+      - "tests/email-verification-migration.test.mjs"
+      - ".github/workflows/email-verification-implementation-ci.yml"
+  push:
+    branches:
+      - work/email-verification-implementation-v3
+
+permissions:
+  contents: read
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check workers/world-exchange-api.js && node --check workers/email-delivery-resend.js
+      - name: Run migration and email verification contract tests
+        run: node --test tests/email-verification-migration.test.mjs tests/email-verification-runtime-contract.test.mjs tests/email-verification-worker.test.mjs tests/email-delivery-resend.test.mjs
