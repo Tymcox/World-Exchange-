@@ -1,3 +1,63 @@
+# Production readiness update — 2026-12-22
+
+This top section is the current verified snapshot. The dated historical snapshots below are retained for audit history and are not current where they conflict with this section.
+
+## GitHub
+
+- Repository: `Tymcox/World-Exchange-`.
+- PR #15 was merged into `integration/auth-email-launch` on 2026-12-22.
+- Merge commit: `b0739afdbb72e34e36f4442f7432a1f1e61eabc7`; merged PR head: `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`.
+- Five required CI workflows passed on that exact PR head.
+- A Codex code-review receipt reports no major issues for the exact PR head. A separate independent security-review receipt for that SHA has been requested but has not yet been read back.
+- PR #15 merge is an integration milestone, not a production release. The Pages production branch remains `main`.
+
+## Preview
+
+- Successful isolated Pages preview: [https://ea5e161a.world-of-exchange.pages.dev](https://ea5e161a.world-of-exchange.pages.dev).
+- Deployment commit: `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`.
+- Preview is wired to `world-exchange-api-staging`, which uses TEST D1 and a non-delivering email sink.
+- Previously verified preview smoke checks: `GET /api/health` returned success; `GET /api/auth/me` returned an anonymous user; unauthenticated `GET /api/listings/mine` returned HTTP 401; `GET /api/sources?limit=1` returned the read-only source catalogue (335 records).
+- Live registration, email verification, and seller-draft end-to-end tests with a test mailbox are not yet complete.
+
+## Production database and backup
+
+- Production D1: `world-exchange-production`.
+- Current read-only migration-history check shows migrations through `0009_legacy_account_reverification.sql`; `0006_seed_categories.sql` and `0010_seller_draft_lookup_index.sql` are absent.
+- Production `categories` table currently has zero rows.
+- TEST D1 has the six expected first-party categories and the composite seller-draft index; its query plan uses the index without a temporary ORDER BY B-tree.
+- A D1-compatible production SQL export completed earlier, bookmark `00000014-00000000-00005149-793a7e3bd6ac1654dadedec56b071910`.
+- Restore rehearsal and independent dump-content verification remain incomplete. Polling the old export bookmark now reports that no export is currently running. Listing R2 buckets through the Cloudflare API returned error 10042, asking to enable R2 through the Cloudflare Dashboard. No restore was attempted and no production data was changed.
+- Do not use production time-travel restore as a substitute. Any rehearsal must restore into a newly created isolated D1 database.
+
+## Production Pages, Workers, and email
+
+- Pages project: `world-of-exchange`; production branch: `main`.
+- No canonical production deployment is present in the deployment list.
+- Production Pages `WOE_API` still points to `world-exchange-api-test`, not `world-exchange-api`.
+- Production API Worker remains on its older version 3.
+- Production email-delivery Worker has `EMAIL_DELIVERY_TOKEN`, but is missing `RESEND_API_KEY` and `EMAIL_FROM`. Real production email delivery is not configured.
+- No production Pages deployment, production Worker deployment, production binding change, or production D1 migration was performed during this audit.
+
+## Product and authorization boundaries
+
+- Private seller drafts are not published listings and cannot be bid on.
+- All 335 source records remain research-only. External imports and direct bidding are not authorized; commissions are not agreed.
+- Payments, public listing publication, live bidding, and partner commissions remain disabled.
+- A production launch additionally requires moderation, operational controls, legal/partner permissions, a verified sender/domain, and end-to-end testing appropriate to the actual launch scope.
+
+## Release decision
+
+**Do not deploy to production yet.** The remaining gates are:
+
+1. Enable/access R2 or obtain the SQL export file through a secure supported path, verify its contents, and rehearse import into an isolated D1 database.
+2. Read back the independent security review for exact SHA `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`; address findings and rerun CI if needed.
+3. Complete isolated staging end-to-end registration, email verification, login, and seller-draft ownership tests.
+4. Configure and verify production sender domain and email provider credentials.
+5. Reconcile production Pages binding, production Worker code, and production migration history only after all backup and review gates pass.
+6. Keep imports, bidding, payments, and commissions disabled until their permissions, legal controls, and technical workflows are separately approved.
+
+---
+
 # Production readiness update — 2026-12-19
 
 This is the latest verified status. Older snapshots below are historical and must not be treated as current where they differ.
