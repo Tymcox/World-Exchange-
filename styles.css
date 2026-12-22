@@ -426,3 +426,63 @@ body{background:#050505;color:#f3eddf}
 .orbit-two{animation:orbitDrift 46s linear infinite reverse}
 @keyframes mapTurn{from{transform:rotate(0deg) scaleX(1)}50%{transform:rotate(180deg) scaleX(.92)}to{transform:rotate(360deg) scaleX(1)}}
 @media(prefers-reduced-motion:reduce){.globe-map,.orbit-one,.orbit-two{animation:none}}
+
+
+/* Final hero composition: headline on the left, emerald globe beside it */
+.hero{
+  display:flex;
+  align-items:center;
+  min-height:650px;
+  padding-top:82px;
+  padding-bottom:88px;
+  background:
+    radial-gradient(ellipse at 78% 48%,#17452f 0,#0b2118 27%,#080d0b 58%,#030504 100%);
+}
+.hero-content{
+  width:56%;
+  max-width:700px;
+  z-index:4;
+}
+.hero-art{
+  left:auto;
+  right:3%;
+  top:50%;
+  transform:translateY(-50%);
+  width:45%;
+  height:560px;
+  opacity:1;
+  z-index:2;
+}
+.globe{
+  width:min(440px,35vw);
+}
+.orbit{width:530px;height:195px}
+.orbit-two{width:610px;height:245px}
+.tag-top{right:2%;top:52px}
+.tag-bottom{left:0;bottom:42px}
+@media(max-width:900px){
+ .hero{min-height:600px;padding-left:6%;padding-right:6%}
+ .hero-content{width:58%;max-width:unset}
+ .hero-art{right:-3%;width:48%;height:450px}
+ .globe{width:min(370px,39vw)}
+ .orbit{width:440px;height:165px}
+ .orbit-two{width:510px;height:205px}
+}
+@media(max-width:650px){
+ .hero{display:block;min-height:0;padding:58px 6% 330px}
+ .hero-content{width:100%;max-width:100%}
+ .hero-art{
+   left:50%;right:auto;top:auto;bottom:-20px;
+   transform:translateX(-50%) scale(.78);
+   transform-origin:bottom center;
+   width:100%;height:360px;opacity:.95;
+ }
+ .globe{width:min(310px,76vw)}
+ .orbit{width:390px;height:145px}
+ .orbit-two{width:455px;height:180px}
+ .tag-top{right:5%;top:12px}
+ .tag-bottom{left:4%;bottom:24px}
+}
+@media(prefers-reduced-motion:reduce){
+ .hero-art,.globe-map,.orbit-one,.orbit-two{animation:none}
+}
