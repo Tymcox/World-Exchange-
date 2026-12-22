@@ -1057,3 +1057,12 @@ body{background:#050505;color:#f3eddf}
 }
 @keyframes globeSpin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.hero .globe{animation:none!important}}
+
+
+/* Separate motion channels: planet spins while its wrapper gently levitates */
+@keyframes globeFloat{
+  0%,100%{transform:translate3d(0,-8px,0)}
+  50%{transform:translate3d(0,8px,0)}
+}
+.hero-art .globe-display{animation:globeFloat 7s ease-in-out infinite!important}
+.hero .globe{animation:globeSpin 38s linear infinite!important}
