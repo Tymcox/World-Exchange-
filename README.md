@@ -23,23 +23,23 @@ A directory entry is not proof of a commercial partnership. External listings mu
 
 The initial interface supports Czech, English, and German. Country, category, currency, and locale coverage must be validated before each market is enabled.
 
-## Verified implementation status — 2026-12-19
+## Verified implementation status — 2026-12-22
 
-The project has moved beyond the original static prototype, but it is **not production-launched**.
+The integrated account, email-verification and private seller-draft code is now merged into `main`, but the platform is **not production-launched**.
 
-- A responsive Pages frontend and a read-only source-directory API are implemented.
-- The source registry contains 335 records. All 335 are marked `research`; listing import and direct bidding are `not_authorized`, and commissions are `not_agreed`.
-- The email-verification and password-setup flow is implemented in the open integration PR #11.
-- Private seller listing drafts are implemented in the stacked PR #15. Drafts are not published listings and cannot be bid on.
-- PR #11 and PR #15 remain open and Draft; neither is merged. PR #15's latest code and security reviews must be confirmed against its exact current HEAD before release.
-- An isolated Pages preview exists. Read-only checks of its homepage, API health, source directory, and anonymous session endpoint returned successfully.
-- Separate staging and production API/email Workers and D1 databases exist. The production API is bound to the production D1 database and a private email-delivery Worker.
-- Production Pages has no canonical deployment. Its configured API service binding still points to the legacy test Worker, not the production API.
-- Real email delivery is disabled until a verified sender domain and provider credentials are configured.
-- There is no verified custom domain, live payment flow, authorized external-feed integration, or live bidding.
+- PR #15 was merged into the integration branch; PR #11 was then merged into `main` at `c57610d1644f06b6717a9f4cc3e032daeed3c624`.
+- Five required CI workflows passed on integrated PR head `b0739afdbb72e34e36f4442f7432a1f1e61eabc7`; the main-branch CI run passed on merge commit `c57610d1644f06b6717a9f4cc3e032daeed3c624`.
+- A general Codex code review found no major issues on the integrated commit. A separate independent security-review receipt for the exact full SHA has not been verified.
+- The source registry contains 335 records, all research-only. Imports and direct bidding are not authorized; commissions are not agreed.
+- Private seller drafts are implemented, but they are not public listings and cannot receive bids.
+- The Pages preview works and is connected to staging. The canonical production Pages URL currently returns HTTP 404, with zero production deployments.
+- Production Pages `WOE_API` still points to the legacy test Worker rather than the production API Worker.
+- The production API Worker is bound to production D1, but the production email adapter lacks `RESEND_API_KEY` and `EMAIL_FROM`; email delivery remains fail-closed.
+- Production D1 migration history is behind TEST for migrations `0006_seed_categories.sql` and `0010_seller_draft_lookup_index.sql`; do not apply them until schema/history reconciliation and release gates are complete.
+- Public listing publication, external imports, live bidding, orders, payments, payouts and commissions remain disabled.
 
-See [docs/current-status.md](docs/current-status.md), [docs/architecture.md](docs/architecture.md), and [docs/roadmap.md](docs/roadmap.md) for the verified environment state, architecture, and remaining delivery work.
-
+See [docs/current-status.md](docs/current-status.md) for the verified environment state, remaining blockers and release sequence.
+ 
 ## Technical foundation
 
 The deployed foundation uses Cloudflare Pages, Workers, and D1. R2 media storage, real-time auction coordination, and other services must be added only when their product requirements and security controls are defined.
