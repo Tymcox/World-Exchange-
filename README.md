@@ -33,7 +33,7 @@ The integrated account, email-verification and private seller-draft code is now 
 - The source registry contains 335 records, all research-only. Imports and direct bidding are not authorized; commissions are not agreed.
 - Private seller drafts are implemented, but they are not public listings and cannot receive bids.
 - The Pages preview works and is connected to staging. The canonical production Pages URL currently returns HTTP 404, with zero production deployments.
-- Production Pages `WOE_API` still points to the legacy test Worker rather than the production API Worker.
+- Production Pages `WOE_API` now points to the production API Worker. Automatic production deployments are disabled until release gates pass; no production Pages deployment exists.
 - The production API Worker is bound to production D1, but the production email adapter lacks `RESEND_API_KEY` and `EMAIL_FROM`; email delivery remains fail-closed.
 - Production D1 migration history is behind TEST for migrations `0006_seed_categories.sql` and `0010_seller_draft_lookup_index.sql`; do not apply them until schema/history reconciliation and release gates are complete.
 - Public listing publication, external imports, live bidding, orders, payments, payouts and commissions remain disabled.
