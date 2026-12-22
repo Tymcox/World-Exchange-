@@ -15,7 +15,7 @@ This section is the current verified snapshot. Historical snapshots are retained
 
 - Pages project: `world-of-exchange`; production branch: `main`.
 - There are currently zero production Pages deployments and no canonical deployment. The canonical URL `https://world-of-exchange.pages.dev/` returned HTTP 404 in the latest read-only check.
-- Production Pages service binding `WOE_API` still targets `world-exchange-api-test`, not the production Worker `world-exchange-api`. Do not deploy production traffic until this is corrected and read-back verified.
+- Production Pages service binding `WOE_API` now targets `world-exchange-api` (read-back verified). Automatic production deployments are disabled while release blockers remain. No production Pages deployment exists yet.
 - The latest successful Pages deployment is preview `https://ea5e161a.world-of-exchange.pages.dev`, created 2026-12-22 from branch `feature/listing-drafts-rebased`, commit `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`. Its `WOE_API` binding targets `world-exchange-api-staging`.
 - Preview read-only smoke checks: homepage rendered; `/api/health` returned `ok:true`; `/api/sources?limit=1` returned a research-only record and total count 335; `/api/auth/me` returned `{user:null}`; anonymous `GET /api/listings/mine` returned HTTP 401.
 - Production API Worker `world-exchange-api` is bound to production D1 `world-exchange-production` and the private production email adapter. Staging Worker `world-exchange-api-staging` is bound to TEST D1 `world-exchange-test` and the non-delivering test email sink.
@@ -41,7 +41,7 @@ This section is the current verified snapshot. Historical snapshots are retained
 
 1. Obtain and record a separate independent security review against the exact integrated full SHA, covering seller-draft ownership/privacy, auth/session/token handling, cross-tab/logout behavior, verified-account eligibility, email delivery trust boundaries and SQL/migration safety.
 2. Enable GitHub branch protection and require the relevant CI checks before merge.
-3. Correct production Pages `WOE_API` to `world-exchange-api`, then read back the binding. Do not deploy the site until security and database gates pass.
+3. Keep automatic production deployments disabled until all release gates pass. Then explicitly enable production deployments and deploy the reviewed `main` commit.
 4. Reconcile production D1 migration history and schema; test migrations against a disposable restore before any production migration.
 5. Configure a verified sender domain and provider credentials for the production email adapter, then run a controlled end-to-end email test.
 6. Deploy the exact approved `main` commit to Pages production and verify homepage, API health, auth, seller-draft isolation and error behavior before announcing launch.
