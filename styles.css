@@ -494,3 +494,35 @@ body{background:#050505;color:#f3eddf}
   .hero-foot { position: relative; grid-column: 1 / -1; grid-row: 6; left: auto; right: auto; bottom: auto; margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .orbit, .orbit-two { animation: none !important; } }
+
+
+/* Refined auction-orbit motion: counter-rotating rings and curated objects */
+.orbit-one { animation: woe-orbit-clockwise 34s linear infinite; }
+.orbit-two { animation: woe-orbit-counter 46s linear infinite; }
+.showcase-track {
+  position:absolute; z-index:4; inset:4% 1%;
+  border-radius:50%; pointer-events:none;
+  animation:woe-showcase-revolution 38s linear infinite;
+}
+.showcase-object {
+  position:absolute; display:grid; place-items:center;
+  width:clamp(34px,4vw,54px); height:clamp(30px,3.5vw,46px);
+  color:#f3d78e; opacity:.92;
+  filter:drop-shadow(0 0 7px rgba(228,188,99,.42));
+  animation:woe-object-counter 38s linear infinite;
+}
+.showcase-object svg { width:100%; height:100%; overflow:visible; fill:currentColor; }
+.object-horse { top:5%; left:48%; }
+.object-car { right:4%; top:54%; }
+.object-bike { left:9%; bottom:8%; }
+@keyframes woe-orbit-clockwise { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes woe-orbit-counter { from{transform:rotate(360deg)} to{transform:rotate(0deg)} }
+@keyframes woe-showcase-revolution { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+@keyframes woe-object-counter { from{transform:rotate(0deg)} to{transform:rotate(-360deg)} }
+@media(max-width:650px) {
+  .showcase-track { inset:-8% -16%; }
+  .showcase-object { width:29px; height:26px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .orbit-one,.orbit-two,.showcase-track,.showcase-object { animation:none !important; }
+}
