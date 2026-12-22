@@ -14,7 +14,6 @@ on:
       - "docs/email-verification.md"
       - "tests/email-verification-migration.test.mjs"
       - "tests/category-seed-migration.test.mjs"
-      - "tests/legacy-email-reverification-migration.test.mjs tests/seller-draft-index-migration.test.mjs"
       - "tests/seller-draft-index-migration.test.mjs"
       - "workers/world-exchange-api.js"
       - ".github/workflows/email-verification-ci.yml"
@@ -37,4 +36,4 @@ jobs:
         with:
           node-version: 22
       - name: Run email verification migration contract tests
-        run: node --test tests/email-verification-migration.test.mjs tests/category-seed-migration.test.mjs tests/legacy-email-reverification-migration.test.mjs
+        run: node --test tests/email-verification-migration.test.mjs tests/category-seed-migration.test.mjs tests/legacy-email-reverification-migration.test.mjs tests/seller-draft-index-migration.test.mjs
