@@ -23,26 +23,25 @@ A directory entry is not proof of a commercial partnership. External listings mu
 
 The initial interface supports Czech, English, and German. Country, category, currency, and locale coverage must be validated before each market is enabled.
 
-## Verified implementation status — 2026-12-19
+## Verified implementation status — 2026-12-22
 
-The project has moved beyond the original static prototype, but it is **not production-launched**.
+WORLD OF EXCHANGE is **not production-launched**. PR #15 has been merged into `integration/auth-email-launch`, but that merge is not a production release.
 
-- A responsive Pages frontend and a read-only source-directory API are implemented.
-- The source registry contains 335 records. All 335 are marked `research`; listing import and direct bidding are `not_authorized`, and commissions are `not_agreed`.
-- The email-verification and password-setup flow is implemented in the open integration PR #11.
-- Private seller listing drafts are implemented in the stacked PR #15. Drafts are not published listings and cannot be bid on.
-- PR #11 and PR #15 remain open and Draft; neither is merged. PR #15's latest code and security reviews must be confirmed against its exact current HEAD before release.
-- An isolated Pages preview exists. Read-only checks of its homepage, API health, source directory, and anonymous session endpoint returned successfully.
-- Separate staging and production API/email Workers and D1 databases exist. The production API is bound to the production D1 database and a private email-delivery Worker.
-- Production Pages has no canonical deployment. Its configured API service binding still points to the legacy test Worker, not the production API.
-- Real email delivery is disabled until a verified sender domain and provider credentials are configured.
-- There is no verified custom domain, live payment flow, authorized external-feed integration, or live bidding.
+- PR #15 merged commit: `b0739afdbb72e34e36f4442f7432a1f1e61eabc7`; merged head: `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`.
+- All five required GitHub Actions checks passed on the exact PR head. A Codex code-review receipt reports no major issues for that SHA. A separate independent security-review receipt for that exact SHA has not yet been observed.
+- Private seller listing drafts can be created, listed, edited, and removed by authenticated, active, email-verified sellers. Drafts remain private and are not published listings.
+- An isolated Pages preview from the PR head passed basic health, anonymous-session, unauthenticated seller-draft denial, and read-only source-catalogue smoke checks. The preview is not production.
+- Production Pages has no canonical production deployment. Its `WOE_API` binding still points to `world-exchange-api-test`, not the production API Worker.
+- The production API Worker remains on an older deployment. Production D1 has not received migrations `0006_seed_categories.sql` or `0010_seller_draft_lookup_index.sql`; the production category table currently contains zero rows.
+- A production D1 SQL export completed, but an isolated restore rehearsal and independent dump-content verification are not complete. The Cloudflare R2 API currently returns that R2 must be enabled before its bucket objects can be listed through the connected API.
+- Production email delivery is not ready: the email Worker is missing `RESEND_API_KEY` and `EMAIL_FROM`. No live registration-email flow has been verified.
+- The 335 source records remain research-only. External imports, direct bidding, payments, and partner commissions are not authorized or enabled.
 
 See [docs/current-status.md](docs/current-status.md), [docs/architecture.md](docs/architecture.md), and [docs/roadmap.md](docs/roadmap.md) for the verified environment state, architecture, and remaining delivery work.
 
 ## Technical foundation
 
-The deployed foundation uses Cloudflare Pages, Workers, and D1. R2 media storage, real-time auction coordination, and other services must be added only when their product requirements and security controls are defined.
+The current foundation uses Cloudflare Pages, Workers, and D1. R2 media storage, real-time auction coordination, and other services must be added only when their product requirements and security controls are defined.
 
 ## Non-negotiable delivery and safety rules
 
@@ -54,4 +53,4 @@ The deployed foundation uses Cloudflare Pages, Workers, and D1. R2 media storage
 - Do not store raw payment-card details.
 - Complete identity, seller-authority, consumer-protection, sanctions, tax, payment, escrow, and jurisdiction-specific legal reviews before enabling regulated transactions.
 - Keep development, staging, and production isolated; review migrations, backups, and restore procedures before production changes.
-- Do not merge or deploy a release candidate until its exact commit has passed CI, code review, security review, and environment-specific end-to-end checks.
+- Do not deploy a release candidate until its exact commit has passed CI, code review, independent security review, and environment-specific end-to-end checks.
