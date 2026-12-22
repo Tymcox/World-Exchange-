@@ -19,6 +19,7 @@ on:
       - ".github/workflows/email-verification-implementation-ci.yml"
   push:
     branches:
+      - main
       - work/email-verification-implementation-v3
 
 permissions:
