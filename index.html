@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="./styles.css">
   <script src="./i18n.js" defer></script>
   <script src="./app.js" defer></script>
+  <script src="./globe.js" defer></script>
 </head>
 <body>
   <div class="announcement">JEDNO MÍSTO. CELÝ SVĚT OBCHODU. <span>WORLD OF EXCHANGE</span></div>
@@ -38,7 +39,17 @@
         </div>
         <div class="popular"><span>Populární:</span><button data-search="nemovitosti">Nemovitosti</button><button data-search="veterány">Veterány</button><button data-search="umění">Umění</button><button data-search="hodinky">Luxusní hodinky</button></div>
       </div>
-      <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="globe"><div class="globe-lines"></div><div class="globe-shine"></div></div><div class="floating-tag tag-top">GLOBAL REACH <b>✦</b></div><div class="floating-tag tag-bottom"><span class="live-dot"></span> WORLDWIDE OPPORTUNITIES</div></div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="showcase-track">
+          <span class="showcase-object object-horse" title="Horse sculpture"><svg viewBox="0 0 100 72"><path d="M12 54 20 38 34 31 43 18 57 14 68 20 76 17 86 24 80 32 69 31 63 42 68 60 61 62 53 43 43 43 34 62 27 61 30 42 23 45 19 60 12 59Z M42 18 38 8 46 12 52 7 58 15" /></svg></span>
+          <span class="showcase-object object-car" title="Classic car"><svg viewBox="0 0 100 60"><path d="M12 38 18 26 34 22 44 10 69 10 81 25 91 30 94 43 88 48 12 48 6 43Z M39 22 47 14 66 14 74 25Z"/><circle cx="27" cy="46" r="8"/><circle cx="75" cy="46" r="8"/></svg></span>
+          <span class="showcase-object object-bike" title="Bicycle"><svg viewBox="0 0 100 70"><circle cx="22" cy="48" r="17"/><circle cx="78" cy="48" r="17"/><path d="M22 48 42 20 58 48 22 48 48 48 78 48 58 20 49 20 M39 20h17 M54 15h10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </div>
+        <div class="globe"><canvas class="globe-canvas" role="presentation"></canvas></div>
+        <div class="globe-pedestal"></div>
+        <div class="floating-tag tag-top">GLOBAL REACH <b>✦</b></div><div class="floating-tag tag-bottom"><span class="live-dot"></span> WORLDWIDE OPPORTUNITIES</div>
+      </div>
       <div class="hero-foot"><span>01 / DISCOVER WITHOUT BORDERS</span><span>SCROLL TO EXPLORE ↓</span></div>
     </section>
 
