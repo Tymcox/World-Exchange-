@@ -724,3 +724,28 @@ body{background:#050505;color:#f3eddf}
 @media (prefers-reduced-motion: reduce) {
   .hero .globe-texture { animation: none; }
 }
+
+
+/* Reference-led hero: precision-machined gold housing and illuminated plinth */
+.hero{background:radial-gradient(ellipse at 77% 48%,#163c2a 0%,#0a1b13 34%,#050806 68%,#020302 100%)}
+.hero-art{width:48%;right:2.5%;height:570px;overflow:visible}
+.globe-display{position:relative;width:min(490px,39vw);height:510px;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.globe-display .globe{position:relative;z-index:2;width:min(330px,27vw);border:2px solid #e5cb83;box-shadow:inset -35px -24px 52px #020805e8,inset 10px 8px 24px #fff7,0 0 0 7px #17150e,0 0 0 9px #b18b43,0 0 22px 11px #f0d27b55,0 0 85px #16864d66}
+.globe-bezel{position:absolute;z-index:3;width:min(390px,32vw);aspect-ratio:1;border:9px ridge #a98542;border-radius:50%;box-shadow:inset 0 0 0 3px #f6df9c,inset 0 0 24px #e4bd6755,0 0 0 3px #211b0d,0 0 28px #e5c46b88;pointer-events:none}
+.globe-bezel:before,.globe-bezel:after{content:"";position:absolute;left:50%;top:-15px;transform:translateX(-50%);width:36px;height:20px;border:2px solid #e8d18c;border-radius:5px;background:linear-gradient(135deg,#f7e7b5,#80602b 48%,#19150b);box-shadow:0 2px 9px #000}
+.globe-bezel:after{top:auto;bottom:-15px}
+.globe-bezel i{position:absolute;width:24px;height:24px;border:2px solid #f1d98f;border-radius:5px;background:linear-gradient(135deg,#f7e7b5,#8d6a31 48%,#171209);box-shadow:0 2px 9px #000}
+.globe-bezel i:nth-child(1){left:-14px;top:50%;transform:translateY(-50%)}
+.globe-bezel i:nth-child(2){right:-14px;top:50%;transform:translateY(-50%)}
+.globe-bezel i:nth-child(3){left:12%;top:12%;transform:rotate(45deg)}
+.globe-bezel i:nth-child(4){right:12%;bottom:12%;transform:rotate(45deg)}
+.globe-pedestal{position:absolute;z-index:1;bottom:24px;left:50%;transform:translateX(-50%);width:74%;height:92px;border:2px solid #b58c3d;border-radius:50% 50% 18% 18% / 30% 30% 12% 12%;background:linear-gradient(180deg,#e4c16d 0%,#493719 13%,#090a07 38%,#17130a 75%,#c69c4b 100%);box-shadow:0 12px 24px #000d,inset 0 5px 8px #fff5,0 0 28px #d7ae4b66}
+.globe-pedestal span{position:absolute;left:8%;right:8%;top:-12px;height:22px;border:2px solid #e5c875;border-radius:50%;background:radial-gradient(ellipse,#f6e1a0 0%,#9b7434 48%,#21190b 75%);box-shadow:0 0 24px #eacb7155}
+.globe-display:after{content:"";position:absolute;z-index:0;bottom:4px;left:9%;right:9%;height:26px;border-radius:50%;background:#e3bd5d55;filter:blur(15px)}
+.hero .globe-texture{background-size:auto 100%;filter:saturate(.92) sepia(.34) hue-rotate(75deg) brightness(.82) contrast(1.24)}
+.hero .globe-map{z-index:1}
+.orbit{width:min(530px,44vw);height:190px}
+.orbit-two{width:min(610px,50vw);height:238px}
+@media(max-width:900px){.hero-art{width:46%;right:0}.globe-display{width:390px;height:450px}.globe-display .globe{width:260px}.globe-bezel{width:310px}}
+@media(max-width:650px){.hero-art{width:100%;right:auto}.globe-display{width:350px;height:350px}.globe-display .globe{width:220px}.globe-bezel{width:260px}.globe-pedestal{bottom:3px;height:65px}}
+@media(prefers-reduced-motion:reduce){.globe-bezel,.globe-pedestal{animation:none!important}}
