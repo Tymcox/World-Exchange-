@@ -353,3 +353,79 @@ body{background:#050505;color:#f3eddf}
 @media(prefers-reduced-motion:reduce){
   .globe{animation:none;will-change:auto}
 }
+
+
+/* Final responsive hero composition: keep the globe beside the title on phones too. */
+@media (max-width: 650px) {
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 38vw);
+    align-items: start;
+    column-gap: 10px;
+    row-gap: 12px;
+    min-height: 0;
+    padding: 48px 5% 58px;
+  }
+  .hero-content { display: contents; }
+  .hero-content > .eyebrow {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: end;
+    font-size: 7px;
+    letter-spacing: 1.2px;
+  }
+  .hero-content > h1 {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    margin: 8px 0 0;
+    font-size: clamp(24px, 7vw, 34px);
+    line-height: 1.08;
+    letter-spacing: -1.3px;
+  }
+  .hero-art {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    position: relative;
+    inset: auto;
+    align-self: center;
+    justify-self: center;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    opacity: 1;
+    transform: none;
+    overflow: visible;
+  }
+  .globe {
+    width: 100%;
+    max-width: 190px;
+  }
+  .orbit { width: 145%; height: 52%; }
+  .orbit-two { width: 165%; height: 66%; }
+  .floating-tag { display: none; }
+  .hero-content > .hero-lead {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .hero-content > .search-panel {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    max-width: none;
+  }
+  .hero-content > .popular {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+  .hero-foot {
+    position: relative;
+    grid-column: 1 / -1;
+    grid-row: 6;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    margin-top: 10px;
+  }
+}
