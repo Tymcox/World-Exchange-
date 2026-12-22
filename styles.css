@@ -286,3 +286,55 @@ body{background:#050505;color:#f3eddf}
 @media(prefers-reduced-motion:reduce){
   .category-card,.button-gold,.listing-card,.source-card,.mode-card{transition:none}
 }
+
+
+/* Emerald-gold globe composition: title left, globe right */
+.hero{
+  display:grid;
+  grid-template-columns:minmax(0,1.08fr) minmax(340px,.92fr);
+  align-items:center;
+  column-gap:clamp(20px,3vw,54px);
+  padding:76px 8% 82px;
+  min-height:650px;
+}
+.hero-content{grid-column:1;grid-row:1;max-width:700px;width:100%}
+.hero-art{
+  grid-column:2;grid-row:1;position:relative;inset:auto;
+  width:100%;height:470px;opacity:1;display:grid;place-items:center;
+  filter:drop-shadow(0 0 38px #14b88745);
+}
+.globe{
+  width:min(410px,34vw);
+  background:radial-gradient(circle at 32% 25%,#fff2b4 0,#e4c66c 8%,#159b70 24%,#08704f 48%,#063c32 70%,#031a19 82%);
+  border:1px solid #f0d68a;
+  box-shadow:inset -30px -24px 58px #001b17,inset 9px 8px 28px #fff3,0 0 42px #16b98755,0 0 110px #d6ad4a35;
+}
+.globe:before,.globe:after{border-color:#f0d68a99}
+.globe-lines{
+  background:repeating-linear-gradient(0deg,transparent 0 34px,#f5e5a333 35px 36px);
+  transform:scaleX(1.04);
+}
+.globe-continents{
+  position:absolute;inset:0;width:100%;height:100%;
+  filter:drop-shadow(0 1px 5px #e9cb6c88);
+  opacity:.94;
+}
+.orbit{border-color:#f1d27cbb;box-shadow:0 0 22px #e8c56a66}
+.orbit-two{border-color:#4ce0b188;box-shadow:0 0 22px #16b98744}
+.floating-tag{border-color:#b58b3b}
+.hero{background:radial-gradient(ellipse at 76% 48%,#0b5b45 0,#10261f 24%,#080b0a 58%,#020403 100%)}
+.hero:before{background:radial-gradient(ellipse at 76% 48%,#12b98122,transparent 46%),linear-gradient(115deg,transparent 0 48%,#d4a94b0b 49%,transparent 68%)}
+@media(max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);padding-left:5%;padding-right:5%;column-gap:12px}
+  .hero-art{height:390px}
+  .globe{width:min(340px,38vw)}
+}
+@media(max-width:650px){
+  .hero{grid-template-columns:1fr;min-height:0;padding:64px 6% 72px;row-gap:8px}
+  .hero-content{grid-column:1;grid-row:1}
+  .hero-art{grid-column:1;grid-row:2;width:100%;height:310px;opacity:1;transform:none;right:auto;top:auto}
+  .globe{width:min(270px,72vw)}
+  .orbit{width:min(340px,95vw);height:125px}
+  .orbit-two{width:min(390px,108vw);height:165px}
+  .floating-tag{font-size:7px}
+}
