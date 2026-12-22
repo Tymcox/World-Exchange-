@@ -25,8 +25,8 @@ This top section is the current verified snapshot. The dated historical snapshot
 - Current read-only migration-history check shows migrations through `0009_legacy_account_reverification.sql`; `0006_seed_categories.sql` and `0010_seller_draft_lookup_index.sql` are absent.
 - Production `categories` table currently has zero rows.
 - TEST D1 has the six expected first-party categories and the composite seller-draft index; its query plan uses the index without a temporary ORDER BY B-tree.
-- A D1-compatible production SQL export completed earlier, bookmark `00000014-00000000-00005149-793a7e3bd6ac1654dadedec56b071910`.
-- Restore rehearsal and independent dump-content verification remain incomplete. Polling the old export bookmark now reports that no export is currently running. Listing R2 buckets through the Cloudflare API returned error 10042, asking to enable R2 through the Cloudflare Dashboard. No restore was attempted and no production data was changed.
+- A fresh D1-compatible production SQL export was completed during this continuation, bookmark `00000016-00000000-00005149-3f4af7ad4aa7cdd5c82581ce12089f4a` (supersedes the earlier export bookmark).
+- Restore rehearsal and independent dump-content verification remain incomplete. The new export is complete and Cloudflare returned a short-lived signed download URL, but the file could not yet be transferred into the isolated restore workflow. Listing R2 buckets through the Cloudflare API returned error 10042, asking to enable R2 through the Cloudflare Dashboard. No restore was attempted and no production data was changed.
 - Do not use production time-travel restore as a substitute. Any rehearsal must restore into a newly created isolated D1 database.
 
 ## Production Pages, Workers, and email
