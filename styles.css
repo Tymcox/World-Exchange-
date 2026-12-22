@@ -1041,3 +1041,19 @@ body{background:#050505;color:#f3eddf}
 @media(prefers-reduced-motion:reduce){
  .hero .globe,.hero .globe-texture{animation:none!important}
 }
+
+
+/* Clean isolated planet: remove orbital graphics and decorative labels */
+.hero-art .orbit,.hero-art .orbit-one,.hero-art .orbit-two,
+.hero-art .floating-tag{display:none!important}
+.hero-art{isolation:isolate}
+.hero .globe{
+  border:0!important;
+  animation:globeFloat 8s ease-in-out infinite, globeSpin 38s linear infinite!important;
+  box-shadow:inset -42px -28px 60px rgba(0,0,0,.82),
+    inset 12px 8px 26px rgba(255,238,190,.22),
+    0 0 24px rgba(222,180,86,.42),
+    0 0 86px rgba(10,133,72,.34)!important;
+}
+@keyframes globeSpin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.hero .globe{animation:none!important}}
