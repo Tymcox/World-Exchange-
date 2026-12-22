@@ -338,3 +338,18 @@ body{background:#050505;color:#f3eddf}
   .orbit-two{width:min(390px,108vw);height:165px}
   .floating-tag{font-size:7px}
 }
+
+
+/* Slow, continuous rotation of the globe only */
+.globe{
+  transform-style:preserve-3d;
+  animation:woe-globe-rotation 28s linear infinite;
+  will-change:transform;
+}
+@keyframes woe-globe-rotation{
+  from{transform:rotateY(0deg)}
+  to{transform:rotateY(360deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .globe{animation:none;will-change:auto}
+}
