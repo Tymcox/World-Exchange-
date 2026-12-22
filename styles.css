@@ -749,3 +749,58 @@ body{background:#050505;color:#f3eddf}
 @media(max-width:900px){.hero-art{width:46%;right:0}.globe-display{width:390px;height:450px}.globe-display .globe{width:260px}.globe-bezel{width:310px}}
 @media(max-width:650px){.hero-art{width:100%;right:auto}.globe-display{width:350px;height:350px}.globe-display .globe{width:220px}.globe-bezel{width:260px}.globe-pedestal{bottom:3px;height:65px}}
 @media(prefers-reduced-motion:reduce){.globe-bezel,.globe-pedestal{animation:none!important}}
+
+
+/* Mobile correction from the actual phone screenshot: compact, fully visible globe */
+@media(max-width:650px){
+  .hero{
+    padding-bottom:248px!important;
+    overflow:hidden;
+  }
+  .hero-art{
+    left:50%!important;
+    right:auto!important;
+    bottom:0!important;
+    top:auto!important;
+    width:100%!important;
+    height:238px!important;
+    transform:translateX(-50%) scale(1)!important;
+    transform-origin:bottom center!important;
+    opacity:1!important;
+  }
+  .globe-display{
+    width:260px!important;
+    height:232px!important;
+    align-items:flex-start!important;
+    padding-top:8px;
+  }
+  .globe-display .globe{
+    width:150px!important;
+    flex:none;
+  }
+  .globe-bezel{
+    top:0;
+    width:182px!important;
+    border-width:6px;
+  }
+  .globe-bezel:before,.globe-bezel:after{
+    width:25px;
+    height:14px;
+    top:-11px;
+  }
+  .globe-bezel:after{top:auto;bottom:-11px}
+  .globe-bezel i{width:17px;height:17px}
+  .globe-bezel i:nth-child(1){left:-11px}
+  .globe-bezel i:nth-child(2){right:-11px}
+  .globe-pedestal{
+    width:70%;
+    height:42px!important;
+    bottom:2px!important;
+  }
+  .globe-pedestal span{height:13px;top:-8px}
+  .hero-art .orbit{width:270px;height:100px}
+  .hero-art .orbit-two{width:310px;height:120px}
+  .hero-art .floating-tag{display:none}
+  .hero-art:before,.hero-art:after{width:14px;height:14px}
+  .hero-art:after{width:19px;height:19px}
+}
