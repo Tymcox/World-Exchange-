@@ -35,7 +35,7 @@ This section is the current verified snapshot. Historical snapshots are retained
 - All 335 source records remain research-only. External imports and direct bidding are not authorized; commissions are not agreed.
 - Public listing publication, partner imports, bidding, orders, payments, payouts and commissions remain disabled.
 - The project is not production-launched. Do not claim production readiness until the exact current code has an independent security review, the Pages binding and deployment are corrected, email delivery is configured and end-to-end tested, D1 migrations are reconciled, and the required product/legal/operational gates are passed.
-- No production bindings, production data, production schema, Worker versions or deployments were changed while producing this snapshot.
+- Production Pages configuration was adjusted after the earlier snapshot: production `WOE_API` now targets `world-exchange-api`, and automatic production deployments are disabled until release gates pass. No production Pages deployment, Worker version, D1 schema/data/migration, or email secret was changed.
 
 ## Required next steps
 
