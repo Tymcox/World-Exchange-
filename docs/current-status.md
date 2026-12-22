@@ -1,60 +1,55 @@
-# Production readiness update — 2026-12-19
+# Production readiness update — 2026-12-22
 
-This is the latest verified status. Older snapshots below are historical and must not be treated as current where they differ.
+This section is the current verified snapshot. Historical snapshots are retained below for audit context and are explicitly superseded by this section.
 
-## GitHub release candidates
+## GitHub state
 
-- Repository: `Tymcox/World-Exchange-`.
-- PR #11 remains open and Draft, based on `main`. Current HEAD: `9df8a800e512fc3ec7670a7413edb0fe541c748c`.
-- PR #15 remains open and Draft, based on `integration/auth-email-launch`. Its seller-draft implementation has been synchronized with the latest integration-base changes; fresh validation is required on the resulting HEAD.
-- All five required GitHub Actions workflows must be re-run and confirmed against the resulting post-integration PR #15 HEAD.
-- Previous Codex review receipts refer to older commits and are not valid release evidence for the resulting PR #15 HEAD.
-- Fresh code review and independent security review are required for the exact resulting PR #15 full SHA; neither is considered complete until a matching receipt and findings state are read back.
-- PR #11 has no unresolved review threads after read-back. PR #15 has no unresolved review threads after read-back; the stale-response and seller-eligibility findings have been fixed and their threads resolved.
-- No PR has been merged. No production deployment or production binding change has been performed.
+- Repository: `Tymcox/World-Exchange-`; default branch: `main`.
+- PR #15 (seller draft workspace) was merged into the integration branch as commit `b0739afdbb72e34e36f4442f7432a1f1e61eabc7`.
+- PR #11 (account registration, email verification, auth proxy and integrated seller draft work) was merged into `main` by merge commit `c57610d1644f06b6717a9f4cc3e032daeed3c624`.
+- All five required CI workflows passed on PR head `b0739afdbb72e34e36f4442f7432a1f1e61eabc7`. The main-branch push run for `WORLD OF EXCHANGE CI` also passed on `c57610d1644f06b6717a9f4cc3e032daeed3c624`.
+- A general Codex code-review receipt says no major issues for `b0739afdbb`. No separate independent security-review receipt tied to the exact full SHA `b0739afdbb72e34e36f4442f7432a1f1e61eabc7` was found.
+- GitHub `main` currently has branch protection disabled and the repository has no rulesets. Required status checks are therefore not enforced before merges.
 
-## Preview and API verification
+## Cloudflare state
 
-- An isolated Pages preview exists at `https://d5e0123d.world-of-exchange.pages.dev`, deployed from the earlier PR #15 commit `7c606ac001e0823df31cdc773168e4752026d6a2`.
-- The preview uses `world-exchange-api-staging` and TEST D1, not production.
-- Read-only preview checks previously confirmed homepage delivery, API health, source catalogue response (335 research-only records), anonymous auth state, and denial of anonymous seller-draft access.
-- The preview has not yet been redeployed from the latest post-integration PR #15 HEAD; browser/API smoke tests for that exact build remain pending.
+- Pages project: `world-of-exchange`; production branch: `main`.
+- There are currently zero production Pages deployments and no canonical deployment. The canonical URL `https://world-of-exchange.pages.dev/` returned HTTP 404 in the latest read-only check.
+- Production Pages service binding `WOE_API` now targets `world-exchange-api` (read-back verified). Automatic production deployments are disabled while release blockers remain. No production Pages deployment exists yet.
+- The latest successful Pages deployment is preview `https://ea5e161a.world-of-exchange.pages.dev`, created 2026-12-22 from branch `feature/listing-drafts-rebased`, commit `8916a7d7899b1c358bf22438fed4ed6ef4f907a7`. Its `WOE_API` binding targets `world-exchange-api-staging`.
+- Preview read-only smoke checks: homepage rendered; `/api/health` returned `ok:true`; `/api/sources?limit=1` returned a research-only record and total count 335; `/api/auth/me` returned `{user:null}`; anonymous `GET /api/listings/mine` returned HTTP 401.
+- Production API Worker `world-exchange-api` is bound to production D1 `world-exchange-production` and the private production email adapter. Staging Worker `world-exchange-api-staging` is bound to TEST D1 `world-exchange-test` and the non-delivering test email sink.
+- The production email adapter currently exposes only its internal authentication-token binding. `RESEND_API_KEY` and `EMAIL_FROM` are not configured, so the adapter intentionally returns 503 and real email delivery remains fail-closed.
+- Production API `APP_ORIGIN` is `https://world-of-exchange.pages.dev`. Staging `APP_ORIGIN` points to the stable preview alias `https://feature-listing-drafts-rebas.world-of-exchange.pages.dev`.
 
-## Database and migration status
+## D1 and recovery
 
-- Production D1 has migration records through `0009_legacy_account_reverification.sql`; it has 335 source records, zero users, zero sessions, zero listings, and zero seeded categories.
-- TEST D1 has the same source catalogue and six seeded categories from migration `0006_seed_categories.sql`; it has zero users, zero sessions, and zero listings.
-- Migration `0006_seed_categories.sql` inserts six first-party categories with `INSERT OR IGNORE`. It has been applied and verified in TEST D1 only.
-- Production D1 has a different recorded migration history, including `0002_core_marketplace.sql`, and does not show migration 0006. Do not apply 0006 to production until the production schema and migration history have been reconciled and the release/security gates have passed.
-- No production data was modified during this update.
+- Production D1: `world-exchange-production` (EU). Previous read-only inspection confirmed 23 application tables, 335 source records, 0 users, 0 listings, 0 categories and 9 recorded migrations.
+- TEST D1: `world-exchange-test`. Previous read-only inspection confirmed 6 seeded categories and 10 recorded migrations, with 0 users and 0 listings.
+- Migrations `0006_seed_categories.sql` and `0010_seller_draft_lookup_index.sql` are present in TEST but not recorded in production. Reconcile the production migration history and schema before applying either migration.
+- A fresh production SQL export was restored successfully into a temporary EU D1 database and structurally verified (23 tables, 335 source rows, 9 migration rows). The temporary database was deleted afterwards. Cloudflare denied `PRAGMA integrity_check` with `SQLITE_AUTH`, so this is a successful restore rehearsal, not a full SQLite integrity certification.
 
-## Cloudflare production blockers
+## Product scope and release decision
 
-- Pages project: `world-of-exchange`; no canonical production deployment or project-controlled custom domain is confirmed.
-- Production Pages `WOE_API` still targets the legacy test Worker `world-exchange-api-test`, not the production API Worker. This is a release blocker.
-- The separate production API Worker is bound to production D1 and the private production email adapter. Staging remains isolated on TEST D1.
-- Real email delivery is fail-closed until a verified sender domain and provider credentials are configured and tested.
-- No production email, public listing publication, authorized external-feed import, direct bidding, payments, or partner commissions are enabled.
+- Seller drafts are private and are not published listings.
+- All 335 source records remain research-only. External imports and direct bidding are not authorized; commissions are not agreed.
+- Public listing publication, partner imports, bidding, orders, payments, payouts and commissions remain disabled.
+- The project is not production-launched. Do not claim production readiness until the exact current code has an independent security review, the Pages binding and deployment are corrected, email delivery is configured and end-to-end tested, D1 migrations are reconciled, and the required product/legal/operational gates are passed.
+- No production bindings, production data, production schema, Worker versions or deployments were changed while producing this snapshot.
 
-## Implemented capability versus remaining product work
+## Required next steps
 
-- Authentication, email verification, password setup, same-origin auth proxy, and seller-only private listing drafts are present in the open PR stack.
-- Seller drafts are not published listings. There is no complete public listing moderation/publication workflow, media upload pipeline, admin operations console, real auction lifecycle, atomic live bidding, or payment/payout system ready for launch.
-- All 335 source records remain research-only; imports and direct bidding are not authorized, and commissions are not agreed.
-- Legal, partner-permission, identity, consumer-protection, payment-provider, tax, and operational approvals remain separate launch gates.
-
-## Release decision
-
-Keep both PRs Draft and do not merge or deploy production until:
-1. Fresh code review and independent security review are recorded against the exact current full HEAD SHAs.
-2. Any new findings are fixed and CI is rerun on the resulting commits.
-3. The latest PR #15 code is deployed to an isolated preview and browser/API smoke-tested.
-4. Production Pages bindings, production D1 migration history, backups/restore, and production API behavior are reconciled and verified.
-5. A project-controlled domain and verified email sender/provider are configured and end-to-end tested.
-6. The public listing, moderation, auction, payments, legal, and operational scope is genuinely ready for the launch being claimed.
-
+1. Obtain and record a separate independent security review against the exact integrated full SHA, covering seller-draft ownership/privacy, auth/session/token handling, cross-tab/logout behavior, verified-account eligibility, email delivery trust boundaries and SQL/migration safety.
+2. Enable GitHub branch protection and require the relevant CI checks before merge.
+3. Keep automatic production deployments disabled until all release gates pass. Then explicitly enable production deployments and deploy the reviewed `main` commit.
+4. Reconcile production D1 migration history and schema; test migrations against a disposable restore before any production migration.
+5. Configure a verified sender domain and provider credentials for the production email adapter, then run a controlled end-to-end email test.
+6. Deploy the exact approved `main` commit to Pages production and verify homepage, API health, auth, seller-draft isolation and error behavior before announcing launch.
 
 ---
+
+## Historical snapshots (superseded)
+
 
 # Current verified snapshot — 2026-12-16
 

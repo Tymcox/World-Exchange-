@@ -19,8 +19,10 @@ on:
       - ".github/workflows/email-verification-implementation-ci.yml"
   push:
     branches:
+      - main
       - work/email-verification-implementation-v3
 
+# Keep this contract suite active on pull requests and main-branch pushes.
 permissions:
   contents: read
 

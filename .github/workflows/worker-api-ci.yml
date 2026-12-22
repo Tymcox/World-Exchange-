@@ -7,6 +7,11 @@ on:
       - "workers/listings-api.js"
       - ".github/workflows/worker-api-ci.yml"
 
+  push:
+    branches:
+      - main
+
+# Keep this contract suite active on pull requests and main-branch pushes.
 permissions:
   contents: read
 
