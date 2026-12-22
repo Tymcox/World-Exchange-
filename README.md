@@ -31,7 +31,7 @@ The project has moved beyond the original static prototype, but it is **not prod
 - The source registry contains 335 records. All 335 are marked `research`; listing import and direct bidding are `not_authorized`, and commissions are `not_agreed`.
 - The email-verification and password-setup flow is implemented in the open integration PR #11.
 - Private seller listing drafts are implemented in the stacked PR #15. Drafts are not published listings and cannot be bid on.
-- The current PR #11 and PR #15 commits each have five successful CI workflows and a Codex code-review receipt reporting no major issues. Both PRs remain open and Draft; neither is merged.
+- PR #11 and PR #15 remain open and Draft; neither is merged. PR #15's latest code and security reviews must be confirmed against its exact current HEAD before release.
 - An isolated Pages preview exists. Read-only checks of its homepage, API health, source directory, and anonymous session endpoint returned successfully.
 - Separate staging and production API/email Workers and D1 databases exist. The production API is bound to the production D1 database and a private email-delivery Worker.
 - Production Pages has no canonical deployment. Its configured API service binding still points to the legacy test Worker, not the production API.

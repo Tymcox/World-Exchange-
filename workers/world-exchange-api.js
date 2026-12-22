@@ -1,3 +1,5 @@
+import { handleCreateDraftListing, handleListMyDrafts, handleUpdateDraftListing, handleDeleteDraftListing } from "./listings-api.js";
+
 const PASSWORD_ITERATIONS = 310000;
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const RATE_WINDOW_SECONDS = 15 * 60;
@@ -615,6 +617,38 @@ export default {
       if (request.method === "GET" && path === "/api/health") {
         return json({ ok: true, service: "world-of-exchange-api" });
       }
+      if (request.method === "GET" && path === "/api/listings/mine") {
+        const user = await currentUser(request, env);
+        if (!user) return json({ error: "Active verified account required" }, 401);
+        if (user.status !== "active" || !user.email_verified_at) return json({ error: "Active verified account required" }, 403);
+        if (!(await rateLimitPair(request, env, "listing-read", user.id))) {
+          return json({ error: "Too many listing requests. Try again later." }, 429);
+        }
+        return await handleListMyDrafts(request, env, user);
+      }
+
+      if (request.method === "POST" && path === "/api/listings/drafts") {
+        const user = await currentUser(request, env);
+        if (!user) return json({ error: "Active verified account required" }, 401);
+        if (!(await rateLimitPair(request, env, "listing-draft", user.id))) {
+          return json({ error: "Too many listing attempts. Try again later." }, 429);
+        }
+        return await handleCreateDraftListing(request, env, user);
+      }
+
+      const draftMatch = path.match(/^\/api\/listings\/drafts\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+      if (draftMatch && ["PUT", "DELETE"].includes(request.method)) {
+        const user = await currentUser(request, env);
+        if (!user) return json({ error: "Active verified account required" }, 401);
+        if (!(await rateLimitPair(request, env, "listing-draft-mutate", user.id))) {
+          return json({ error: "Too many listing changes. Try again later." }, 429);
+        }
+        const listingId = draftMatch[1];
+        return request.method === "PUT"
+          ? await handleUpdateDraftListing(request, env, user, listingId)
+          : await handleDeleteDraftListing(request, env, user, listingId);
+      }
+
       if (request.method === "POST" && path === "/api/auth/register") return await handleRegister(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/login") return await handleLogin(request, env, ctx);
       if (request.method === "POST" && path === "/api/auth/logout") return await handleLogout(request, env);

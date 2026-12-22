@@ -6,10 +6,10 @@ This is the latest verified status. Older snapshots below are historical and mus
 
 - Repository: `Tymcox/World-Exchange-`.
 - PR #11 remains open and Draft, based on `main`. Current HEAD: `9df8a800e512fc3ec7670a7413edb0fe541c748c`.
-- PR #15 remains open and Draft, based on `integration/auth-email-launch`. Current HEAD: `5ab20d688d4d965fc8b52504ef5c0c2d58fcf5df`.
-- All five required GitHub Actions workflows passed on each of those exact HEAD commits.
-- The previous Codex code-review receipts refer to older commits (`eb6802c7df` for PR #11 and `7c606ac001` for PR #15). They are not fresh review receipts for the current HEADs.
-- Fresh code-review and independent security-review requests have been posted for both exact current HEADs. As of this update, no new review receipt tied to either current full SHA has been confirmed.
+- PR #15 remains open and Draft, based on `integration/auth-email-launch`. Its seller-draft implementation has been synchronized with the latest integration-base changes; fresh validation is required on the resulting HEAD.
+- All five required GitHub Actions workflows must be re-run and confirmed against the resulting post-integration PR #15 HEAD.
+- Previous Codex review receipts refer to older commits and are not valid release evidence for the resulting PR #15 HEAD.
+- Fresh code review and independent security review are required for the exact resulting PR #15 full SHA; neither is considered complete until a matching receipt and findings state are read back.
 - PR #11 has no unresolved review threads after read-back. PR #15 has no unresolved review threads after read-back; the stale-response and seller-eligibility findings have been fixed and their threads resolved.
 - No PR has been merged. No production deployment or production binding change has been performed.
 
@@ -18,7 +18,7 @@ This is the latest verified status. Older snapshots below are historical and mus
 - An isolated Pages preview exists at `https://d5e0123d.world-of-exchange.pages.dev`, deployed from the earlier PR #15 commit `7c606ac001e0823df31cdc773168e4752026d6a2`.
 - The preview uses `world-exchange-api-staging` and TEST D1, not production.
 - Read-only preview checks previously confirmed homepage delivery, API health, source catalogue response (335 research-only records), anonymous auth state, and denial of anonymous seller-draft access.
-- The preview has not yet been redeployed from the latest PR #15 HEAD `5ab20d688d4d965fc8b52504ef5c0c2d58fcf5df`; the new stale-response fix is CI-verified but not yet browser-smoke-tested in a fresh preview.
+- The preview has not yet been redeployed from the latest post-integration PR #15 HEAD; browser/API smoke tests for that exact build remain pending.
 
 ## Database and migration status
 

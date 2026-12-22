@@ -79,7 +79,7 @@ This roadmap distinguishes implemented preview capabilities from features that a
 
 ## Current release blockers
 
-1. PR #11 and PR #15 are still open Draft pull requests. CI is green, and Codex code-review receipts for their current commits report no major issues, but they have not been merged.
+1. PR #11 and PR #15 are still open Draft pull requests. PR #15 requires fresh CI, code review, and independent security review on its exact post-integration HEAD before release.
 2. Production Pages has no canonical deployment and its configured API binding targets the legacy test Worker.
 3. Production D1 has the core schema through migration 0009 and 335 research-only sources, but it has no seeded categories. The category seed migration exists in PR #15 and is present in test D1 only.
 4. Email delivery is deliberately fail-closed until a verified sender domain and provider credentials are configured.

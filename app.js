@@ -170,6 +170,19 @@ const authSubmit = document.querySelector("#auth-submit");
 const authHelp = document.querySelector("#auth-help");
 const authAccount = document.querySelector("#auth-account");
 const authAccountLabel = document.querySelector("#auth-account-label");
+const sellerWorkspace = document.querySelector("#seller-workspace");
+const sellerLoginHint = document.querySelector("#seller-login-hint");
+const sellerForm = document.querySelector("#seller-listing-form");
+const sellerFormMessage = document.querySelector("#seller-form-message");
+const sellerSubmit = document.querySelector("#seller-submit");
+const sellerDraftsGrid = document.querySelector("#seller-drafts-grid");
+const sellerDraftsEmpty = document.querySelector("#seller-drafts-empty");
+const sellerCancelEdit = document.querySelector("#seller-cancel-edit");
+let currentAuthUser = null;
+let authStateRequestId = 0;
+let sellerDraftRequestId = 0;
+let sellerBusy = false;
+let editingDraftId = null;
 let authMode = "login";
 let authBusy = false;
 
@@ -184,7 +197,8 @@ const authCopy = {
     submitting:"Odesílám…", loginSubmit:"Přihlásit se", registerSubmit:"Vytvořit účet",
     passwordShort:"Heslo musí mít alespoň 12 znaků.",
     registrationSent:"Pokud lze účet vytvořit, pošleme instrukce k ověření na uvedenou adresu. ",
-    resend:"Znovu poslat ověřovací e-mail",
+    resend:"Znovu poslat ověřovací e-mail", loginRecovery:"Pokud potřebujete ověřit e-mail, můžete si poslat nový odkaz: ",
+    loginInvalidCredentials:"E-mail nebo heslo nejsou správné. Zkontrolujte přihlašovací údaje. Pokud jste ještě neověřili e-mail, můžete požádat o nový ověřovací odkaz.",
     loginSuccess:"Přihlášení proběhlo úspěšně.", pendingLogin:"Přihlášení proběhlo. Účet čeká na ověření a obchodování není povoleno.",
     pending:" · čeká na ověření", loggedOut:"Byli jste odhlášeni."
   },
@@ -197,7 +211,8 @@ const authCopy = {
     submitting:"Sending…", loginSubmit:"Log in", registerSubmit:"Create account",
     passwordShort:"Your password must contain at least 12 characters.",
     registrationSent:"If an account can be created, verification instructions will be sent to this address. ",
-    resend:"Send verification email again",
+    resend:"Send verification email again", loginRecovery:"If you need to verify your email, you can request a new link: ",
+    loginInvalidCredentials:"Email or password is incorrect. Check your credentials. If you have not verified your email yet, you can request a new verification link.",
     loginSuccess:"You are now signed in.", pendingLogin:"You are signed in, but the account must be verified before trading.",
     pending:" · awaiting verification", loggedOut:"You have been signed out."
   },
@@ -210,11 +225,198 @@ const authCopy = {
     submitting:"Wird gesendet…", loginSubmit:"Anmelden", registerSubmit:"Konto erstellen",
     passwordShort:"Das Passwort muss mindestens 12 Zeichen enthalten.",
     registrationSent:"Wenn ein Konto erstellt werden kann, senden wir die Bestätigungsanweisungen an diese Adresse. ",
-    resend:"Bestätigungs-E-Mail erneut senden",
+    resend:"Bestätigungs-E-Mail erneut senden", loginRecovery:"Wenn Sie Ihre E-Mail bestätigen müssen, können Sie einen neuen Link anfordern: ",
+    loginInvalidCredentials:"E-Mail-Adresse oder Passwort ist falsch. Bitte überprüfen Sie Ihre Anmeldedaten. Falls Ihre E-Mail noch nicht bestätigt wurde, können Sie einen neuen Bestätigungslink anfordern.",
     loginSuccess:"Sie sind angemeldet.", pendingLogin:"Sie sind angemeldet, aber das Konto muss vor dem Handel bestätigt werden.",
     pending:" · Bestätigung ausstehend", loggedOut:"Sie wurden abgemeldet."
   }
 };
+
+const sellerCopy = {
+  cs: {
+    loginTitle:"Nejprve se přihlaste a ověřte e-mail.", loginText:"Koncepty mohou vytvářet pouze aktivní ověřené účty.",
+    pendingTitle:"Ještě je potřeba ověřit e-mail.", pendingText:"Po ověření e-mailu se zde zpřístupní vaše soukromé koncepty.",
+    formTitle:"Vytvořit koncept nabídky", editingFormTitle:"Upravit koncept nabídky", update:"Uložit změny", edit:"Upravit", remove:"Smazat", cancelEdit:"Zrušit úpravy", deleteConfirm:"Opravdu chcete tento soukromý koncept odstranit?", updated:"Změny byly uloženy.", removed:"Koncept byl odstraněn.", formHelp:"Vyplňte údaje. Koncept zůstane soukromý a nebude zveřejněn.",
+    privateBadge:"SOUKROMÝ KONCEPT", title:"Název nabídky", description:"Popis nabídky", category:"Kategorie",
+    saleType:"Typ nabídky", price:"Cena", currency:"Měna", country:"Země (kód)", region:"Region / kraj", city:"Město",
+    submit:"Uložit soukromý koncept", submitting:"Ukládám…", draftsTitle:"Moje koncepty", refresh:"Obnovit",
+    empty:"Zatím nemáte žádné uložené koncepty.", saved:"Koncept byl bezpečně uložen. Zůstává soukromý.",
+    saveError:"Koncept se nepodařilo uložit.", loadError:"Koncepty se nepodařilo načíst.",
+    categories:["Sběratelství","Drahokamy","Průmyslové vybavení","Luxusní zboží","Minerály a vzorky","Vozidla"],
+    saleTypes:["Pevná cena","Aukce (zatím pouze koncept)","Nabídka kupujícího"], draftStatus:"SOUKROMÝ KONCEPT",
+    locationFallback:"Místo neuvedeno", created:"Vytvořeno"
+  },
+  en: {
+    loginTitle:"Please sign in and verify your email first.", loginText:"Only active, verified accounts can create drafts.",
+    pendingTitle:"Email verification is still required.", pendingText:"Your private drafts will be available here after email verification.",
+    formTitle:"Create a listing draft", editingFormTitle:"Edit listing draft", update:"Save changes", edit:"Edit", remove:"Delete", cancelEdit:"Cancel editing", deleteConfirm:"Are you sure you want to remove this private draft?", updated:"Changes saved.", removed:"Draft removed.", formHelp:"Enter the details. Your draft stays private and will not be published.",
+    privateBadge:"PRIVATE DRAFT", title:"Listing title", description:"Description", category:"Category",
+    saleType:"Listing type", price:"Price", currency:"Currency", country:"Country (code)", region:"Region / state", city:"City",
+    submit:"Save private draft", submitting:"Saving…", draftsTitle:"My drafts", refresh:"Refresh",
+    empty:"You do not have any saved drafts yet.", saved:"Draft saved securely. It remains private.",
+    saveError:"The draft could not be saved.", loadError:"Drafts could not be loaded.",
+    categories:["Collectibles","Gemstones","Industrial equipment","Luxury goods","Minerals & specimens","Vehicles"],
+    saleTypes:["Fixed price","Auction (draft only for now)","Buyer makes an offer"], draftStatus:"PRIVATE DRAFT",
+    locationFallback:"Location not provided", created:"Created"
+  },
+  de: {
+    loginTitle:"Bitte melden Sie sich an und bestätigen Sie Ihre E-Mail.", loginText:"Nur aktive, bestätigte Konten können Entwürfe erstellen.",
+    pendingTitle:"Die E-Mail-Bestätigung steht noch aus.", pendingText:"Nach der Bestätigung Ihrer E-Mail werden Ihre privaten Entwürfe hier angezeigt.",
+    formTitle:"Angebotsentwurf erstellen", editingFormTitle:"Entwurf bearbeiten", update:"Änderungen speichern", edit:"Bearbeiten", remove:"Löschen", cancelEdit:"Bearbeitung abbrechen", deleteConfirm:"Möchten Sie diesen privaten Entwurf wirklich entfernen?", updated:"Änderungen gespeichert.", removed:"Entwurf entfernt.", formHelp:"Geben Sie die Angaben ein. Der Entwurf bleibt privat und wird nicht veröffentlicht.",
+    privateBadge:"PRIVATER ENTWURF", title:"Angebotstitel", description:"Beschreibung", category:"Kategorie",
+    saleType:"Angebotstyp", price:"Preis", currency:"Währung", country:"Land (Code)", region:"Region / Bundesland", city:"Stadt",
+    submit:"Privaten Entwurf speichern", submitting:"Wird gespeichert…", draftsTitle:"Meine Entwürfe", refresh:"Aktualisieren",
+    empty:"Sie haben noch keine Entwürfe gespeichert.", saved:"Der Entwurf wurde sicher gespeichert und bleibt privat.",
+    saveError:"Der Entwurf konnte nicht gespeichert werden.", loadError:"Entwürfe konnten nicht geladen werden.",
+    categories:["Sammlerstücke","Edelsteine","Industrieausrüstung","Luxusgüter","Mineralien & Proben","Fahrzeuge"],
+    saleTypes:["Festpreis","Auktion (vorerst nur Entwurf)","Käufer macht ein Angebot"], draftStatus:"PRIVATER ENTWURF",
+    locationFallback:"Kein Standort angegeben", created:"Erstellt"
+  }
+};
+function currentSellerCopy() {
+  const locale = document.documentElement.dataset.locale || "cs";
+  return sellerCopy[locale] || sellerCopy.cs;
+}
+function applySellerLanguage() {
+  const t = currentSellerCopy();
+  const values = {
+    "seller-login-title": currentAuthUser?.status === "pending" ? t.pendingTitle : t.loginTitle,
+    "seller-login-text": currentAuthUser?.status === "pending" ? t.pendingText : t.loginText,
+    "seller-form-title":editingDraftId?t.editingFormTitle:t.formTitle, "seller-form-help":t.formHelp, "seller-private-badge":t.privateBadge,
+    "seller-label-title":t.title, "seller-label-description":t.description, "seller-label-category":t.category,
+    "seller-label-sale-type":t.saleType, "seller-label-price":t.price, "seller-label-currency":t.currency,
+    "seller-label-country":t.country, "seller-label-region":t.region, "seller-label-city":t.city,
+    "seller-submit":sellerBusy?t.submitting:(editingDraftId?t.update:t.submit), "seller-cancel-edit":t.cancelEdit, "seller-drafts-title":t.draftsTitle,
+    "seller-refresh":t.refresh, "seller-drafts-empty":t.empty
+  };
+  Object.entries(values).forEach(([id,value]) => {
+    const node = document.getElementById(id);
+    if (node) node.textContent = value;
+  });
+  const categories = document.querySelector("#seller-category");
+  if (categories) [...categories.options].forEach((option,index) => { if (t.categories[index]) option.textContent = t.categories[index]; });
+  const saleTypes = document.querySelector("#seller-sale-type");
+  if (saleTypes) [...saleTypes.options].forEach((option,index) => { if (t.saleTypes[index]) option.textContent = t.saleTypes[index]; });
+}
+function renderSellerDrafts(drafts) {
+  const t = currentSellerCopy();
+  sellerDraftsGrid.replaceChildren();
+  drafts.forEach(draft => {
+    const card = document.createElement("article");
+    card.className = "seller-draft-card";
+    const top = document.createElement("div");
+    top.className = "seller-draft-top";
+    const status = document.createElement("span");
+    status.className = "seller-draft-status";
+    status.textContent = t.draftStatus;
+    const date = document.createElement("time");
+    date.textContent = draft.createdAt ? new Intl.DateTimeFormat(document.documentElement.dataset.locale || "cs", {dateStyle:"medium"}).format(new Date(draft.createdAt)) : "";
+    top.append(status,date);
+    const title = document.createElement("h4");
+    title.textContent = draft.title;
+    const description = document.createElement("p");
+    description.textContent = draft.description;
+    const meta = document.createElement("div");
+    meta.className = "seller-draft-meta";
+    meta.textContent = [draft.countryCode, draft.region, draft.city].filter(Boolean).join(" · ") || t.locationFallback;
+    const price = document.createElement("strong");
+    try {
+      price.textContent = new Intl.NumberFormat(document.documentElement.dataset.locale || "cs", {style:"currency",currency:draft.currency}).format(Number(draft.priceMinor) / 100);
+    } catch {
+      price.textContent = (Number(draft.priceMinor) / 100).toFixed(2) + " " + draft.currency;
+    }
+    card.append(top,title,description,meta,price);
+    const actions = document.createElement("div");
+    actions.className = "seller-draft-actions";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "button button-quiet seller-draft-action";
+    edit.textContent = t.edit;
+    edit.addEventListener("click", () => {
+      editingDraftId = draft.id;
+      sellerForm.elements.title.value = draft.title || "";
+      sellerForm.elements.description.value = draft.description || "";
+      sellerForm.elements.categoryId.value = draft.categoryId || "";
+      sellerForm.elements.saleType.value = draft.saleType || "fixed_price";
+      sellerForm.elements.price.value = (Number(draft.priceMinor) / 100).toFixed(2);
+      sellerForm.elements.currency.value = draft.currency || "CZK";
+      sellerForm.elements.countryCode.value = draft.countryCode || "CZ";
+      sellerForm.elements.region.value = draft.region || "";
+      sellerForm.elements.city.value = draft.city || "";
+      sellerCancelEdit.hidden = false;
+      sellerFormMessage.textContent = "";
+      applySellerLanguage();
+      sellerForm.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-quiet seller-draft-action";
+    remove.textContent = t.remove;
+    remove.addEventListener("click", async () => {
+      if (!window.confirm(t.deleteConfirm)) return;
+      remove.disabled = true;
+      try {
+        const response = await fetch("/api/listings/drafts/" + encodeURIComponent(draft.id), {
+          method:"DELETE", credentials:"same-origin", headers:{Accept:"application/json"}
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || currentSellerCopy().saveError);
+        if (editingDraftId === draft.id) {
+          editingDraftId = null;
+          sellerForm.reset();
+          sellerCancelEdit.hidden = true;
+          applySellerLanguage();
+        }
+        sellerFormMessage.textContent = currentSellerCopy().removed;
+        await loadSellerDrafts();
+      } catch (error) {
+        remove.disabled = false;
+        sellerFormMessage.textContent = error.message || currentSellerCopy().saveError;
+      }
+    });
+    actions.append(edit,remove);
+    card.append(actions);
+    sellerDraftsGrid.append(card);
+  });
+  sellerDraftsEmpty.hidden = drafts.length > 0;
+}
+async function loadSellerDrafts() {
+  const sellerId = currentAuthUser?.id || null;
+  if (!sellerId || currentAuthUser.status !== "active") {
+    sellerDraftRequestId++;
+    sellerDraftsGrid.replaceChildren();
+    sellerDraftsEmpty.hidden = false;
+    return;
+  }
+  const requestId = ++sellerDraftRequestId;
+  try {
+    const response = await fetch("/api/listings/mine", {credentials:"same-origin",headers:{Accept:"application/json"}});
+    const result = await response.json().catch(() => ({}));
+    // A response belongs only to the account and request that initiated it.
+    // Discard stale results after logout, account switching, or a newer refresh.
+    if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
+    if (!response.ok) throw new Error(result.error || currentSellerCopy().loadError);
+    // The cookie is shared across tabs. Confirm the live session after the
+    // private-list request, and require the API's authenticated seller id.
+    const sessionResponse = await fetch("/api/auth/me", {credentials:"same-origin",headers:{Accept:"application/json"},cache:"no-store"});
+    const sessionResult = sessionResponse.ok ? await sessionResponse.json().catch(() => ({})) : {};
+    if (requestId !== sellerDraftRequestId ||
+        sellerId !== (currentAuthUser?.id || null) ||
+        sessionResult.user?.id !== sellerId ||
+        result.sellerId !== sellerId) {
+      if (sessionResult.user?.id !== sellerId) await refreshAuthState();
+      return;
+    }
+    renderSellerDrafts(Array.isArray(result.drafts) ? result.drafts : []);
+  } catch (error) {
+    if (requestId !== sellerDraftRequestId || sellerId !== (currentAuthUser?.id || null)) return;
+    sellerDraftsGrid.replaceChildren();
+    sellerDraftsEmpty.hidden = false;
+    sellerDraftsEmpty.textContent = currentSellerCopy().loadError;
+    console.warn("WOE seller drafts unavailable", error);
+  }
+}
+
 function currentAuthCopy() {
   const locale = document.documentElement.dataset.locale || "cs";
   return authCopy[locale] || authCopy.cs;
@@ -265,14 +467,50 @@ authDialog.addEventListener("click", event => {
   if (event.target === authDialog) authDialog.close();
 });
 
+function prepareForSessionRevalidation() {
+  // A different tab may have changed the shared session cookie. Hide the old
+  // seller's private data synchronously, before the session request can yield.
+  authStateRequestId++;
+  sellerDraftRequestId++;
+  currentAuthUser = null;
+  editingDraftId = null;
+  sellerForm.reset();
+  sellerCancelEdit.hidden = true;
+  sellerFormMessage.textContent = "";
+  sellerDraftsGrid.replaceChildren();
+  sellerDraftsEmpty.hidden = false;
+  sellerWorkspace.hidden = true;
+  sellerLoginHint.hidden = false;
+  authAccount.hidden = true;
+  document.querySelector("#auth-login-open").hidden = false;
+  document.querySelector("#auth-register-open").hidden = false;
+  applySellerLanguage();
+  refreshAuthState();
+}
+
 async function refreshAuthState() {
+  const requestId = ++authStateRequestId;
   try {
     const response = await fetch("/api/auth/me", {credentials:"same-origin", headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Session lookup failed");
     const result = await response.json();
-    if (result.user) {
-      const label = result.user.displayName || result.user.email;
-      authAccountLabel.textContent = result.user.status === "active" ? label : label + currentAuthCopy().pending;
+    if (requestId !== authStateRequestId) return;
+    const previousSellerId = currentAuthUser?.id || null;
+    currentAuthUser = result.user || null;
+    if (previousSellerId !== (currentAuthUser?.id || null)) {
+      sellerDraftRequestId++;
+      sellerDraftsGrid.replaceChildren();
+      sellerDraftsEmpty.hidden = false;
+    }
+    if (previousSellerId && previousSellerId !== currentAuthUser?.id) {
+      editingDraftId = null;
+      sellerForm.reset();
+      sellerCancelEdit.hidden = true;
+      sellerFormMessage.textContent = "";
+    }
+    if (currentAuthUser) {
+      const label = currentAuthUser.displayName || currentAuthUser.email;
+      authAccountLabel.textContent = currentAuthUser.status === "active" ? label : label + currentAuthCopy().pending;
       authAccount.hidden = false;
       document.querySelector("#auth-login-open").hidden = true;
       document.querySelector("#auth-register-open").hidden = true;
@@ -281,8 +519,26 @@ async function refreshAuthState() {
       document.querySelector("#auth-login-open").hidden = false;
       document.querySelector("#auth-register-open").hidden = false;
     }
+    const activeSeller = currentAuthUser?.status === "active";
+    sellerWorkspace.hidden = !activeSeller;
+    sellerLoginHint.hidden = activeSeller;
+    applySellerLanguage();
+    if (activeSeller) await loadSellerDrafts();
+    else {
+      sellerDraftsGrid.replaceChildren();
+      sellerDraftsEmpty.hidden = false;
+    }
   } catch (error) {
+    if (requestId !== authStateRequestId) return;
     console.warn("WOE session check unavailable", error);
+    currentAuthUser = null;
+    editingDraftId = null;
+    sellerForm.reset();
+    sellerCancelEdit.hidden = true;
+    sellerFormMessage.textContent = "";
+    sellerWorkspace.hidden = true;
+    sellerLoginHint.hidden = false;
+    applySellerLanguage();
   }
 }
 
@@ -304,7 +560,7 @@ authForm.addEventListener("submit", async event => {
       body:JSON.stringify(authMode === "register" ? {email,displayName} : {email,password})
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(result.error || "Požadavek se nepodařilo dokončit.");
+    if (!response.ok) { const error = new Error(result.error || "Požadavek se nepodařilo dokončit."); error.status = response.status; throw error; }
     if (authMode === "register") {
       authMessage.replaceChildren(document.createTextNode(currentAuthCopy().registrationSent));
       const resendLink = document.createElement("a");
@@ -318,7 +574,15 @@ authForm.addEventListener("submit", async event => {
     }
     await refreshAuthState();
   } catch (error) {
-    authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+    if (authMode === "login" && error.status === 401) {
+      authMessage.replaceChildren(document.createTextNode(currentAuthCopy().loginInvalidCredentials + " "));
+      const resendLink = document.createElement("a");
+      resendLink.href = "/verify-email.html?email=" + encodeURIComponent(email);
+      resendLink.textContent = currentAuthCopy().resend;
+      authMessage.append(resendLink);
+    } else {
+      authMessage.textContent = error.message || "Nepodařilo se spojit se serverem.";
+    }
   } finally {
     authBusy = false;
     authSubmit.disabled = false;
@@ -327,6 +591,18 @@ authForm.addEventListener("submit", async event => {
 });
 
 document.querySelector("#auth-logout").addEventListener("click", async () => {
+  // Invalidate pending session and private-draft requests before logout yields.
+  authStateRequestId++;
+  sellerDraftRequestId++;
+  currentAuthUser = null;
+  sellerDraftsGrid.replaceChildren();
+  sellerDraftsEmpty.hidden = false;
+  sellerWorkspace.hidden = true;
+  sellerLoginHint.hidden = false;
+  editingDraftId = null;
+  sellerForm.reset();
+  sellerCancelEdit.hidden = true;
+  sellerFormMessage.textContent = "";
   try {
     const response = await fetch("/api/auth/logout", {method:"POST",credentials:"same-origin",headers:{Accept:"application/json"}});
     if (!response.ok) throw new Error("Odhlášení se nepodařilo.");
@@ -336,6 +612,80 @@ document.querySelector("#auth-logout").addEventListener("click", async () => {
     showToast(error.message || "Odhlášení se nepodařilo.");
   }
 });
+
+
+sellerForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  if (sellerBusy) return;
+  if (!currentAuthUser || currentAuthUser.status !== "active") {
+    sellerFormMessage.textContent = currentSellerCopy().loginTitle;
+    return;
+  }
+  const form = new FormData(sellerForm);
+  const price = Number(form.get("price"));
+  const priceMinor = Math.round(price * 100);
+  if (!Number.isFinite(price) || !Number.isSafeInteger(priceMinor) || priceMinor < 0) {
+    sellerFormMessage.textContent = currentSellerCopy().saveError;
+    return;
+  }
+  const wasEditing = Boolean(editingDraftId);
+  sellerBusy = true;
+  sellerSubmit.disabled = true;
+  applySellerLanguage();
+  sellerFormMessage.textContent = "";
+  const payload = {
+    title: String(form.get("title") || "").trim(),
+    description: String(form.get("description") || "").trim(),
+    categoryId: String(form.get("categoryId") || ""),
+    countryCode: String(form.get("countryCode") || "").trim().toUpperCase(),
+    currency: String(form.get("currency") || "").trim().toUpperCase(),
+    priceMinor,
+    saleType: String(form.get("saleType") || ""),
+    locale: document.documentElement.dataset.locale || "cs",
+    region: String(form.get("region") || "").trim(),
+    city: String(form.get("city") || "").trim()
+  };
+  try {
+    const response = await fetch(editingDraftId ? "/api/listings/drafts/" + encodeURIComponent(editingDraftId) : "/api/listings/drafts", {
+      method:editingDraftId ? "PUT" : "POST",
+      credentials:"same-origin",
+      headers:{"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify(payload)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || currentSellerCopy().saveError);
+    editingDraftId = null;
+    sellerCancelEdit.hidden = true;
+    sellerForm.reset();
+    document.querySelector("#seller-country").value = "CZ";
+    document.querySelector("#seller-currency").value = "CZK";
+    sellerFormMessage.textContent = currentSellerCopy()[wasEditing ? "updated" : "saved"];
+    await loadSellerDrafts();
+  } catch (error) {
+    sellerFormMessage.textContent = error.message || currentSellerCopy().saveError;
+  } finally {
+    sellerBusy = false;
+    sellerSubmit.disabled = false;
+    applySellerLanguage();
+  }
+});
+sellerCancelEdit.addEventListener("click", () => {
+  editingDraftId = null;
+  sellerForm.reset();
+  document.querySelector("#seller-country").value = "CZ";
+  document.querySelector("#seller-currency").value = "CZK";
+  sellerCancelEdit.hidden = true;
+  sellerFormMessage.textContent = "";
+  applySellerLanguage();
+});
+document.querySelector("#seller-refresh").addEventListener("click", loadSellerDrafts);
+window.addEventListener("woe:language-change", applySellerLanguage);
+// Cookies are shared between tabs. Hide prior-session data before revalidation.
+window.addEventListener("focus", prepareForSessionRevalidation);
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") prepareForSessionRevalidation();
+});
+applySellerLanguage();
 
 window.addEventListener("woe:language-change", applyAuthLanguage);
 applyAuthLanguage();
