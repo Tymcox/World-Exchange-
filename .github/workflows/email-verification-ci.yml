@@ -22,6 +22,7 @@ on:
     branches:
       - main
 
+# Keep this contract suite active on pull requests and main-branch pushes.
 permissions:
   contents: read
 
