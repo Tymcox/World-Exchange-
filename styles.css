@@ -288,22 +288,28 @@ body{background:#050505;color:#f3eddf}
 }
 
 
-/* Hero globe: restrained 3D-inspired rotation and counter-rotating orbital rings. */
+/* Hero globe: restrained 3D rotation and counter-rotating orbital rings. */
 .hero-art{perspective:1100px;isolation:isolate}
-.globe{transform-style:preserve-3d;animation:globe-float 7s ease-in-out infinite;will-change:transform,filter}
-.globe-lines{background:repeating-linear-gradient(0deg,transparent 0 27px,#d8c28b26 28px 29px),repeating-linear-gradient(90deg,transparent 0 39px,#d8c28b18 40px 41px);animation:globe-grid-turn 26s linear infinite;transform-origin:center;will-change:transform}
-.globe:before{inset:7% 28%;border-color:#e6cf9566;animation:globe-longitude 18s linear infinite}
-.globe:after{inset:0 39%;border-color:#e6cf9544;animation:globe-longitude 18s linear infinite reverse}
-.orbit{transform-style:preserve-3d;will-change:transform}
-.orbit-one{animation:orbit-one-turn 19s linear infinite}
-.orbit-two{animation:orbit-two-turn 27s linear infinite}
+.globe{transform-style:preserve-3d;animation:globe-float 32s linear infinite;will-change:transform}
+.globe-lines{background:repeating-linear-gradient(0deg,transparent 0 27px,#d8c28b26 28px 29px),repeating-linear-gradient(90deg,transparent 0 39px,#d8c28b18 40px 41px);animation:globe-grid-turn 32s linear infinite;transform-origin:center;will-change:transform}
+.globe:before{inset:7% 28%;border-color:#e6cf9566;animation:globe-longitude 32s linear infinite}
+.globe:after{inset:0 39%;border-color:#e6cf9544;animation:globe-longitude 32s linear infinite reverse}
+.orbit{transform-style:preserve-3d;transform-origin:center;will-change:transform}
+.orbit-one{animation:orbit-one-turn 24s linear infinite}
+.orbit-two{animation:orbit-two-turn 34s linear infinite}
 .orbit:after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#f0d79e;box-shadow:0 0 12px 4px #d7b56d66}
 .orbit-two:after{left:18%;top:12%;width:6px;height:6px;background:#b8d4ee;box-shadow:0 0 12px 4px #8da4bd66}
 .floating-tag{backdrop-filter:blur(10px);box-shadow:0 12px 34px #0003}
-@keyframes globe-float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes globe-float{
+  0%{transform:translateY(0) rotateY(0deg) rotateZ(-2deg)}
+  25%{transform:translateY(-7px) rotateY(90deg) rotateZ(0deg)}
+  50%{transform:translateY(-10px) rotateY(180deg) rotateZ(2deg)}
+  75%{transform:translateY(-7px) rotateY(270deg) rotateZ(0deg)}
+  100%{transform:translateY(0) rotateY(360deg) rotateZ(-2deg)}
+}
 @keyframes globe-grid-turn{from{transform:rotate(0deg) scaleX(1.2)}to{transform:rotate(360deg) scaleX(1.2)}}
-@keyframes globe-longitude{from{transform:rotate(0deg) scaleX(.7)}to{transform:rotate(360deg) scaleX(.7)}}
-@keyframes orbit-one-turn{from{transform:rotate(-27deg) rotate(0deg)}to{transform:rotate(-27deg) rotate(360deg)}}
-@keyframes orbit-two-turn{from{transform:rotate(32deg) rotate(360deg)}to{transform:rotate(32deg) rotate(0deg)}}
-@media(max-width:650px){.globe{animation-duration:9s}.orbit-one{animation-duration:24s}.orbit-two{animation-duration:31s}}
+@keyframes globe-longitude{from{transform:rotateY(0deg) scaleX(.7)}to{transform:rotateY(360deg) scaleX(.7)}}
+@keyframes orbit-one-turn{from{transform:rotateX(68deg) rotateZ(-27deg) rotateY(0deg)}to{transform:rotateX(68deg) rotateZ(-27deg) rotateY(360deg)}}
+@keyframes orbit-two-turn{from{transform:rotateX(58deg) rotateZ(32deg) rotateY(360deg)}to{transform:rotateX(58deg) rotateZ(32deg) rotateY(0deg)}}
+@media(max-width:650px){.globe{animation-duration:40s}.globe-lines{animation-duration:40s}.globe:before,.globe:after{animation-duration:40s}.orbit-one{animation-duration:30s}.orbit-two{animation-duration:42s}}
 @media(prefers-reduced-motion:reduce){.globe,.globe-lines,.globe:before,.globe:after,.orbit-one,.orbit-two{animation:none!important}}
