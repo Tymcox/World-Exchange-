@@ -1,45 +1,18 @@
 /* Approved WORLD OF EXCHANGE hero artwork */
-.hero{
-  background-image:
-    linear-gradient(90deg,rgba(0,0,0,.98) 0%,rgba(0,0,0,.84) 29%,rgba(0,0,0,.30) 54%,rgba(0,0,0,.08) 100%),
-    url("./assets/world-exchange-hero.webp") !important;
-  background-size:auto 100% !important;
-  background-position:right center !important;
-  background-repeat:no-repeat !important;
-}
-/* Keep the approved artwork intact, while restoring live orbital motion. */
-.hero-art{
-  display:grid!important;
-  opacity:.92;
-  z-index:1;
-  pointer-events:none;
-  perspective:900px;
-}
-.hero-art .globe,
-.hero-art .floating-tag{display:none!important}
-.hero-art .orbit{
-  transform-style:preserve-3d;
-  border-color:#d8bb7970;
-  box-shadow:0 0 18px #d7b56d18;
-}
-.hero-art .orbit-one{animation:orbit-one-turn 24s linear infinite!important}
-.hero-art .orbit-two{animation:orbit-two-turn 34s linear infinite!important}
+.hero{background-image:linear-gradient(90deg,rgba(0,0,0,.98) 0%,rgba(0,0,0,.84) 29%,rgba(0,0,0,.30) 54%,rgba(0,0,0,.08) 100%),url("./assets/world-exchange-hero.webp")!important;background-size:auto 100%!important;background-position:right center!important;background-repeat:no-repeat!important}
+.hero-art{display:grid!important;opacity:.96;z-index:1;pointer-events:none;perspective:1000px}
+.hero-art .globe{display:block!important;position:relative;width:min(350px,29vw);aspect-ratio:1;border-radius:50%;overflow:hidden;background:radial-gradient(ellipse at 32% 28%,#8bc2d1 0%,#386b83 26%,#18364e 58%,#071321 78%);box-shadow:inset -28px -22px 54px #020812,inset 10px 8px 26px #d5f1ff33,0 0 90px #6aa9c755;transform-style:preserve-3d;animation:globe-float 32s linear infinite!important;will-change:transform}
+.hero-art .globe:before,.hero-art .globe:after{content:"";position:absolute;border:1px solid #b8d9e477;border-radius:50%;inset:7% 28%;animation:globe-longitude 32s linear infinite}
+.hero-art .globe:after{inset:0 39%;border-color:#d6e8f055;animation-direction:reverse}
+.hero-art .globe-lines{position:absolute;inset:-2%;border-radius:50%;background:repeating-linear-gradient(0deg,transparent 0 27px,#d8efff25 28px 29px),repeating-linear-gradient(90deg,transparent 0 39px,#d8efff20 40px 41px);animation:globe-grid-turn 32s linear infinite;transform-origin:center;will-change:transform}
+.hero-art .globe-shine{position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,#fff3 0%,transparent 35%,#020817a8 82%);z-index:2}
+.hero-art .orbit{position:absolute;border:1px solid #d8bb79a0;border-radius:50%;transform-style:preserve-3d;box-shadow:0 0 18px #d7b56d24}
+.hero-art .orbit-one{width:410px;height:150px;animation:orbit-one-turn 24s linear infinite!important}
+.hero-art .orbit-two{width:480px;height:200px;border-color:#a9c5df88;animation:orbit-two-turn 34s linear infinite!important}
+.hero-art .orbit:after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;border-radius:50%;background:#f0d79e;box-shadow:0 0 12px 4px #d7b56d88}
+.hero-art .orbit-two:after{left:18%;top:12%;background:#c9e6ff;box-shadow:0 0 12px 4px #8da4bd88}
 .hero-art .orbit-object{animation-name:orbit-object-move!important}
-.hero-glow{display:none!important}
-@media(max-width:900px){
-  .hero{background-position:58% center!important}
-  .hero-art{right:-8%;opacity:.72}
-}
-@media(max-width:650px){
-  .hero{
-    background-image:
-      linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.70) 48%,rgba(0,0,0,.42) 100%),
-      url("./assets/world-exchange-hero.webp") !important;
-    background-size:auto 100%!important;
-    background-position:80% center!important;
-  }
-  .hero-art{right:-37%;top:160px;opacity:.5}
-}
-@media(prefers-reduced-motion:reduce){
-  .hero-art .orbit,.hero-art .orbit-object{animation:none!important}
-}
+.hero-art .floating-tag,.hero-glow{display:none!important}
+@media(max-width:900px){.hero{background-position:58% center!important}.hero-art{right:-8%;opacity:.78}}
+@media(max-width:650px){.hero{background-image:linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.70) 48%,rgba(0,0,0,.42) 100%),url("./assets/world-exchange-hero.webp")!important;background-size:auto 100%!important;background-position:80% center!important}.hero-art{right:-37%;top:160px;opacity:.62}.hero-art .globe{width:min(350px,42vw)}.hero-art .orbit-one{width:330px;height:120px}.hero-art .orbit-two{width:390px;height:160px}}
+@media(prefers-reduced-motion:reduce){.hero-art .globe,.hero-art .globe-lines,.hero-art .globe:before,.hero-art .globe:after,.hero-art .orbit,.hero-art .orbit-object{animation:none!important}}
