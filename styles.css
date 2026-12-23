@@ -286,3 +286,51 @@ body{background:#050505;color:#f3eddf}
 @media(prefers-reduced-motion:reduce){
   .category-card,.button-gold,.listing-card,.source-card,.mode-card{transition:none}
 }
+
+
+/* Globe refinement: independent axial rotation, orbital motion and auction traffic */
+.hero-art{isolation:isolate;perspective:900px}
+.globe{z-index:2;transform-style:preserve-3d;animation:globeFloat 9s ease-in-out infinite}
+.globe-lines{
+  inset:-2%;border-radius:50%;
+  background:
+    radial-gradient(ellipse at 28% 38%,#d7c28a24 0 7%,transparent 8%),
+    radial-gradient(ellipse at 65% 58%,#d7c28a20 0 11%,transparent 12%),
+    repeating-linear-gradient(0deg,transparent 0 33px,#f4d98a20 34px 35px),
+    repeating-linear-gradient(90deg,transparent 0 33px,#f4d98a18 34px 35px);
+  transform-origin:center;animation:globeSurface 32s linear infinite;
+  mask-image:radial-gradient(circle,#000 63%,transparent 72%);
+}
+.orbit{z-index:1;transform-origin:center;animation:orbitTilt 26s linear infinite;will-change:transform}
+.orbit-two{z-index:3;animation:orbitTiltReverse 34s linear infinite}
+.orbit::after,.orbit-two::after{
+  content:"";position:absolute;left:0;top:0;width:26px;height:26px;
+  border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5c8,#c49a43 55%,#4b3512);
+  border:1px solid #f5dc91;box-shadow:0 0 18px #e7c46b99,0 0 34px #d6a94b55;
+  offset-path:ellipse(50% 50% at 50% 50%);offset-distance:0%;
+  animation:orbitPassenger 18s linear infinite;
+}
+.orbit-two::after{
+  width:19px;height:19px;background:radial-gradient(circle at 35% 30%,#fff,#9cb4c8 42%,#26384b);
+  border-color:#d6e6f4;box-shadow:0 0 16px #a8c7df99,0 0 30px #8da4bd55;
+  animation-duration:24s;animation-direction:reverse;
+}
+.orbit::before,.orbit-two::before{
+  content:"";position:absolute;left:0;top:0;width:34px;height:22px;border-radius:5px;
+  background:linear-gradient(145deg,#fff0b2,#bd8c32 55%,#5b3d12);
+  border:1px solid #f3d987;box-shadow:0 0 17px #d8b45e88;
+  offset-path:ellipse(50% 50% at 50% 50%);offset-distance:50%;
+  animation:orbitPassenger 27s linear infinite;
+}
+.orbit-two::before{
+  width:24px;height:24px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f8fbff,#66829b 55%,#1a2b3c);
+  border-color:#d5e4f1;animation-duration:21s;animation-direction:reverse;
+}
+@keyframes globeSurface{from{transform:rotate(0deg) scaleX(1.12)}to{transform:rotate(360deg) scaleX(1.12)}}
+@keyframes orbitTilt{from{transform:rotate(-27deg)}to{transform:rotate(333deg)}}
+@keyframes orbitTiltReverse{from{transform:rotate(32deg)}to{transform:rotate(-328deg)}}
+@keyframes orbitPassenger{from{offset-distance:0%}to{offset-distance:100%}}
+@media(prefers-reduced-motion:reduce){
+ .globe,.globe-lines,.orbit,.orbit-two,.orbit::before,.orbit::after,.orbit-two::before,.orbit-two::after{animation:none!important}
+}
