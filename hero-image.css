@@ -1,0 +1,41 @@
+/* WORLD OF EXCHANGE — restore the approved hero composition.
+   The approved artwork already contains the realistic globe and luxury orbit scene.
+   Do not stack a second synthetic globe on top of it. */
+.hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background-color:#050505!important;
+  background-image:
+    linear-gradient(90deg,rgba(0,0,0,.96) 0%,rgba(0,0,0,.82) 27%,rgba(0,0,0,.28) 52%,rgba(0,0,0,.04) 100%),
+    url("./assets/world-exchange-hero.webp")!important;
+  background-repeat:no-repeat!important;
+  background-size:auto 100%!important;
+  background-position:right center!important;
+}
+.hero-art,
+.hero-glow{
+  display:none!important;
+}
+.hero-content{
+  position:relative;
+  z-index:2;
+}
+.hero-foot{
+  position:relative;
+  z-index:2;
+}
+@media(max-width:900px){
+  .hero{
+    background-position:58% center!important;
+  }
+}
+@media(max-width:650px){
+  .hero{
+    background-image:
+      linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.42) 100%),
+      url("./assets/world-exchange-hero.webp")!important;
+    background-size:auto 100%!important;
+    background-position:80% center!important;
+  }
+}
