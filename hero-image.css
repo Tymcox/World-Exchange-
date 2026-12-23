@@ -1,0 +1,22 @@
+/* Approved WORLD OF EXCHANGE hero artwork */
+.hero{
+  background-image:
+    linear-gradient(90deg,rgba(0,0,0,.98) 0%,rgba(0,0,0,.84) 29%,rgba(0,0,0,.30) 54%,rgba(0,0,0,.08) 100%),
+    url("./assets/world-exchange-hero.webp") !important;
+  background-size:cover !important;
+  background-position:center right !important;
+  background-repeat:no-repeat !important;
+}
+.hero-art,.hero-glow{display:none!important}
+@media(max-width:900px){
+  .hero{background-position:58% center!important}
+}
+@media(max-width:650px){
+  .hero{
+    background-image:
+      linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.70) 48%,rgba(0,0,0,.42) 100%),
+      url("./assets/world-exchange-hero.webp") !important;
+    background-size:auto 100%!important;
+    background-position:62% center!important;
+  }
+}
