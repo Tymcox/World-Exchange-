@@ -7,9 +7,28 @@
   background-position:right center !important;
   background-repeat:no-repeat !important;
 }
-.hero-art,.hero-glow{display:none!important}
+/* Keep the approved artwork intact, while restoring live orbital motion. */
+.hero-art{
+  display:grid!important;
+  opacity:.92;
+  z-index:1;
+  pointer-events:none;
+  perspective:900px;
+}
+.hero-art .globe,
+.hero-art .floating-tag{display:none!important}
+.hero-art .orbit{
+  transform-style:preserve-3d;
+  border-color:#d8bb7970;
+  box-shadow:0 0 18px #d7b56d18;
+}
+.hero-art .orbit-one{animation:orbit-one-turn 24s linear infinite!important}
+.hero-art .orbit-two{animation:orbit-two-turn 34s linear infinite!important}
+.hero-art .orbit-object{animation-name:orbit-object-move!important}
+.hero-glow{display:none!important}
 @media(max-width:900px){
   .hero{background-position:58% center!important}
+  .hero-art{right:-8%;opacity:.72}
 }
 @media(max-width:650px){
   .hero{
@@ -19,4 +38,8 @@
     background-size:auto 100%!important;
     background-position:80% center!important;
   }
+  .hero-art{right:-37%;top:160px;opacity:.5}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-art .orbit,.hero-art .orbit-object{animation:none!important}
 }
