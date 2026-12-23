@@ -1,41 +1,133 @@
-/* WORLD OF EXCHANGE — restore the approved hero composition.
-   The approved artwork already contains the realistic globe and luxury orbit scene.
-   Do not stack a second synthetic globe on top of it. */
+/* WORLD OF EXCHANGE — single-globe hero composition.
+   Brand on the left, one rotating globe on the right. No background globe artwork. */
 .hero{
   position:relative;
   isolation:isolate;
   overflow:hidden;
-  background-color:#050505!important;
-  background-image:
-    linear-gradient(90deg,rgba(0,0,0,.96) 0%,rgba(0,0,0,.82) 27%,rgba(0,0,0,.28) 52%,rgba(0,0,0,.04) 100%),
-    url("./assets/world-exchange-hero.webp")!important;
-  background-repeat:no-repeat!important;
-  background-size:auto 100%!important;
-  background-position:right center!important;
+  min-height:590px;
+  background:
+    radial-gradient(ellipse at 78% 48%,rgba(172,126,42,.22) 0%,rgba(30,22,10,.42) 24%,#080807 58%,#030303 100%)!important;
 }
-.hero-art,
-.hero-glow{
-  display:none!important;
+.hero:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  opacity:.22;
+  background:linear-gradient(115deg,transparent 0 42%,rgba(220,180,90,.08) 52%,transparent 68%);
 }
 .hero-content{
   position:relative;
   z-index:2;
+  width:55%;
+  max-width:700px;
 }
-.hero-foot{
+.hero h1{
+  max-width:620px;
+  font-size:clamp(48px,6.2vw,82px);
+  line-height:.98;
+  letter-spacing:-3px;
+  margin:28px 0 22px;
+}
+.hero h1 em{font-style:normal}
+.hero-lead{max-width:530px}
+.hero-art{
+  display:grid!important;
+  position:absolute;
+  z-index:1;
+  right:4%;
+  top:50%;
+  width:43%;
+  height:470px;
+  place-items:center;
+  opacity:1;
+  transform:translateY(-50%);
+  perspective:1100px;
+  pointer-events:none;
+  filter:drop-shadow(0 18px 35px #000b);
+}
+.hero-art .globe{
+  width:min(430px,34vw);
+  aspect-ratio:1;
+  border-radius:50%;
   position:relative;
-  z-index:2;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 32% 25%,#fff5d0 0%,#d4ad58 7%,#80602b 18%,#284b5d 38%,#102b3b 60%,#05090d 78%);
+  border:1px solid #e8c46b;
+  box-shadow:inset -34px -28px 62px #000e,inset 9px 8px 26px #fff4,0 0 70px #d7a94444;
+  transform-style:preserve-3d;
+  animation:woe-globe-rotation 34s linear infinite;
+  will-change:transform;
 }
+.hero-art .globe-lines{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 27px,#d8c28b24 28px 29px),
+    repeating-linear-gradient(90deg,transparent 0 39px,#d8c28b18 40px 41px);
+  transform-origin:center;
+  animation:woe-globe-grid 34s linear infinite;
+}
+.hero-art .globe:before,
+.hero-art .globe:after{
+  content:"";
+  position:absolute;
+  border:1px solid #e6cf9566;
+  border-radius:50%;
+  inset:8% 28%;
+  animation:woe-globe-longitude 34s linear infinite;
+}
+.hero-art .globe:after{
+  inset:0 40%;
+  border-color:#e6cf9544;
+  animation-direction:reverse;
+}
+.hero-art .globe-shine{
+  position:absolute;
+  inset:0;
+  border-radius:50%;
+  background:linear-gradient(115deg,#fff7 0%,#fff1 14%,transparent 38%,#000b 82%);
+  pointer-events:none;
+}
+@keyframes woe-globe-rotation{
+  from{transform:rotateY(0deg) rotateZ(-2deg)}
+  to{transform:rotateY(360deg) rotateZ(-2deg)}
+}
+@keyframes woe-globe-grid{
+  from{transform:rotate(0deg) scaleX(1.2)}
+  to{transform:rotate(360deg) scaleX(1.2)}
+}
+@keyframes woe-globe-longitude{
+  from{transform:rotateY(0deg) scaleX(.7)}
+  to{transform:rotateY(360deg) scaleX(.7)}
+}
+.hero-foot{z-index:2}
 @media(max-width:900px){
-  .hero{
-    background-position:58% center!important;
-  }
+  .hero-content{width:60%}
+  .hero-art{right:-2%;width:43%;opacity:.9}
+  .hero-art .globe{width:min(360px,37vw)}
+  .hero h1{font-size:clamp(44px,7vw,68px)}
 }
 @media(max-width:650px){
-  .hero{
-    background-image:
-      linear-gradient(180deg,rgba(0,0,0,.82) 0%,rgba(0,0,0,.72) 48%,rgba(0,0,0,.42) 100%),
-      url("./assets/world-exchange-hero.webp")!important;
-    background-size:auto 100%!important;
-    background-position:80% center!important;
+  .hero{min-height:760px;padding-top:54px;padding-bottom:58px}
+  .hero-content{width:100%;max-width:none}
+  .hero h1{font-size:clamp(42px,11vw,62px);letter-spacing:-2px;margin-top:22px}
+  .hero-lead{max-width:100%;font-size:13px}
+  .hero-art{
+    top:auto;
+    right:-4%;
+    bottom:48px;
+    width:100%;
+    height:310px;
+    opacity:.8;
+    transform:none;
   }
+  .hero-art .globe{width:min(290px,70vw)}
+  .search-panel,.popular{position:relative;z-index:3}
+  .hero-foot{bottom:15px}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-art .globe,.hero-art .globe-lines,.hero-art .globe:before,.hero-art .globe:after{animation:none!important}
 }
