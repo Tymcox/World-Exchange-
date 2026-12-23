@@ -1065,7 +1065,19 @@ body{background:#050505;color:#f3eddf}
   50%{transform:translate3d(0,8px,0)}
 }
 .hero-art .globe-display{animation:globeFloat 7s ease-in-out infinite!important}
-.hero .globe{animation:globeSpin 38s linear infinite!important}
+.hero .globe{animation:none!important;transform:none!important}
+.hero .globe-texture{
+  background-size:200% 100%!important;
+  background-position:0% 50%!important;
+  animation:earthTurn 52s linear infinite!important;
+  will-change:background-position;
+}
+@keyframes earthTurn{
+  from{background-position:0% 50%}
+  to{background-position:100% 50%}
+}
+.hero .globe-lines{opacity:.10!important}
+.hero .globe-shine{mix-blend-mode:screen!important;opacity:.82!important}
 
 
 /* Reference-matched WORLD OF EXCHANGE hero composition */
