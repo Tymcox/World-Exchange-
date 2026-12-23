@@ -313,3 +313,10 @@ body{background:#050505;color:#f3eddf}
 @keyframes orbit-two-turn{from{transform:rotateX(58deg) rotateZ(32deg) rotateY(360deg)}to{transform:rotateX(58deg) rotateZ(32deg) rotateY(0deg)}}
 @media(max-width:650px){.globe{animation-duration:40s}.globe-lines{animation-duration:40s}.globe:before,.globe:after{animation-duration:40s}.orbit-one{animation-duration:30s}.orbit-two{animation-duration:42s}}
 @media(prefers-reduced-motion:reduce){.globe,.globe-lines,.globe:before,.globe:after,.orbit-one,.orbit-two{animation:none!important}}
+
+/* Small auction-category objects travel around the orbital tracks. */
+.orbit-object{position:absolute;left:0;top:0;display:grid;place-items:center;min-width:48px;height:22px;padding:0 8px;border:1px solid #d8bb79a8;border-radius:999px;background:linear-gradient(145deg,#17140eeb,#050505f2);color:#f2d99c;font:700 8px/1 Arial,sans-serif;letter-spacing:1.2px;box-shadow:0 0 15px #d5a94a30,0 5px 14px #0009;offset-path:ellipse(48% 43% at 50% 50%);offset-rotate:0deg;animation:orbit-object-move 18s linear infinite}
+.object-villa{animation-delay:-9s}.object-art{animation-duration:23s;animation-delay:-5s;border-color:#9fb8d0a8;color:#d6e3ef}.object-watch{animation-duration:23s;animation-delay:-16s;border-color:#9fb8d0a8;color:#d6e3ef}
+@keyframes orbit-object-move{from{offset-distance:0%}to{offset-distance:100%}}
+@media(max-width:650px){.orbit-object{min-width:42px;height:20px;font-size:7px}.object-art,.object-watch{animation-duration:28s}}
+@media(prefers-reduced-motion:reduce){.orbit-object{animation:none!important}}
