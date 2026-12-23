@@ -1245,3 +1245,45 @@ body{background:#050505;color:#f3eddf}
 @media(prefers-reduced-motion:reduce){
   .hero-art .globe-display,.hero-art .globe-display::before,.hero-art .globe-display::after{animation:none!important}
 }
+
+
+/* Fix ring rendering: hollow metal hoops must never cover the globe */
+.hero-art .globe-display::before,
+.hero-art .globe-display::after{
+  background:none!important;
+  background-color:transparent!important;
+  border-radius:50%!important;
+  pointer-events:none!important;
+}
+.hero-art .globe-display::before{
+  width:min(430px,39vw)!important;
+  height:min(430px,39vw)!important;
+  border:7px solid #c7a45b!important;
+  box-shadow:
+    inset 0 0 5px rgba(255,239,190,.8),
+    0 0 5px rgba(255,231,164,.9),
+    0 0 18px rgba(211,166,72,.62),
+    0 0 34px rgba(211,166,72,.22)!important;
+  transform:translate(-50%,-50%) rotateY(62deg)!important;
+  animation:ringRotateA 24s linear infinite!important;
+}
+.hero-art .globe-display::after{
+  width:min(470px,42vw)!important;
+  height:min(470px,42vw)!important;
+  border:4px solid rgba(212,180,111,.9)!important;
+  box-shadow:0 0 7px #e8ca7a88,inset 0 0 5px #e8ca7a55!important;
+  transform:translate(-50%,-50%) rotateX(68deg)!important;
+  animation:ringRotateB 32s linear infinite!important;
+}
+.hero-art .globe{
+  z-index:1!important;
+  position:relative!important;
+}
+@media(max-width:900px){
+ .hero-art .globe-display::before{width:230px!important;height:230px!important;border-width:5px!important}
+ .hero-art .globe-display::after{width:255px!important;height:255px!important;border-width:3px!important}
+}
+@media(max-width:420px){
+ .hero-art .globe-display::before{width:205px!important;height:205px!important}
+ .hero-art .globe-display::after{width:225px!important;height:225px!important}
+}
