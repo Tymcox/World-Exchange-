@@ -1185,3 +1185,63 @@ body{background:#050505;color:#f3eddf}
  .hero .popular button{padding:7px 10px!important}
  .hero .globe{width:150px!important}
 }
+
+
+/* Floating emerald-gold globe with independently rotating metallic rings */
+.hero-art .globe-display{
+  isolation:isolate!important;
+  animation:globeFloat 7s ease-in-out infinite!important;
+  transform-style:preserve-3d!important;
+}
+.hero-art .globe-display::before,
+.hero-art .globe-display::after{
+  content:""!important;
+  position:absolute!important;
+  left:50%!important;top:50%!important;
+  width:min(430px,39vw)!important;
+  height:min(430px,39vw)!important;
+  border-radius:50%!important;
+  pointer-events:none!important;
+  z-index:2!important;
+  transform-style:preserve-3d!important;
+}
+.hero-art .globe-display::before{
+  border:9px solid transparent!important;
+  background:
+    linear-gradient(#080b08,#080b08) padding-box,
+    conic-gradient(from 20deg,#5a4826,#f3dda0,#8a672e,#fff1c4,#55401e,#d9b96d,#5a4826) border-box!important;
+  box-shadow:0 0 9px #f0d68b88,inset 0 0 8px #f8e4ad66,0 0 24px #d3a94b55!important;
+  animation:ringRotateA 24s linear infinite!important;
+}
+.hero-art .globe-display::after{
+  width:min(470px,42vw)!important;height:min(470px,42vw)!important;
+  border:3px solid rgba(207,174,102,.78)!important;
+  box-shadow:0 0 8px #e8ca7a66,inset 0 0 8px #e8ca7a44!important;
+  transform:translate(-50%,-50%) rotateX(67deg) rotateZ(0deg)!important;
+  animation:ringRotateB 32s linear infinite!important;
+}
+.hero-art .globe{
+  position:relative!important;
+  z-index:1!important;
+  animation:none!important;
+  transform:none!important;
+}
+@keyframes ringRotateA{
+  from{transform:translate(-50%,-50%) rotateY(0deg) rotateZ(0deg)}
+  to{transform:translate(-50%,-50%) rotateY(360deg) rotateZ(360deg)}
+}
+@keyframes ringRotateB{
+  from{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(0deg)}
+  to{transform:translate(-50%,-50%) rotateX(67deg) rotateZ(360deg)}
+}
+@media(max-width:900px){
+  .hero-art .globe-display::before{width:230px!important;height:230px!important;border-width:6px!important}
+  .hero-art .globe-display::after{width:255px!important;height:255px!important}
+}
+@media(max-width:420px){
+  .hero-art .globe-display::before{width:205px!important;height:205px!important}
+  .hero-art .globe-display::after{width:225px!important;height:225px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-art .globe-display,.hero-art .globe-display::before,.hero-art .globe-display::after{animation:none!important}
+}
